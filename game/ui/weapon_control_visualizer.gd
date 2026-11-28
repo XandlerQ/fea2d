@@ -7,33 +7,22 @@ class_name WeaponControlVisualizer
 #endregion
 
 #region Exports
-## Input component whose normalized target and control-circle geometry are shown.
-@export var cpai: CPlayerActionInput = null
+@export var player: Player = null
 
-## Enables the visualization. Can be changed by an options menu at runtime.
+## Scene-owned sprite used to display the control circle
+@onready var controlCircle: Sprite2D = get_node_or_null("%ControlCircle") as Sprite2D
+## Scene-owned sprite used to display the control point
+@onready var controlPoint: Sprite2D = get_node_or_null("%ControlPoint") as Sprite2D
+
+## Enables the visualization
 @export var displayEnabled: bool = true
-## Only displays the visualization while attack input is held.
+## Only displays the visualization while attack input is held
 @export var showOnlyWhileAttacking: bool = false
-
-## Control-circle outline color.
-@export var circleColor: Color = Color(0.8, 0.85, 1., 0.65)
-## Control-circle outline width.
-@export var circleLineWidth: float = 2.
-## Number of line segments used to draw the control circle.
-@export_range(16, 256, 1) var circlePointCount: int = 96
-
-## Normalized target marker fill color.
-@export var targetColor: Color = Color(0.95, 0.95, 1., 0.9)
-## Normalized target marker outline color.
-@export var targetOutlineColor: Color = Color(0.15, 0.2, 0.3, 0.95)
-## Normalized target marker radius in viewport pixels.
-@export var targetRadius: float = 5.
-## Normalized target marker outline width.
-@export var targetOutlineWidth: float = 2.
 #endregion
 
 #region State
-
+## Input component whose normalized target and control-circle geometry are shown
+var cpai: CPlayerActionInput = null
 #endregion
 
 #region Methods
@@ -42,9 +31,25 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 
-	assert(cpai != null,
-		("CPlayerActionInput cpai of WeaponControlVisualizer must be non null.")
+	assert(player != null,
+		("Player player of WeaponControlVisualizer must be non null")
 	)
+	assert(controlCircle != null,
+		("Control circle sprite of WeaponControlVisualizer must be non null")
+	)
+	assert(controlPoint != null,
+		("Control point sprite of WeaponControlVisualizer must be non null")
+	)
+
+	cpai = player.cpai
+
+	assert(cpai != null,
+		("CPlayerActionInput cpai of WeaponControlVisualizer must be non null")
+	)
+
+	controlPoint.scale = Vector2(4., 4.)
+
+	_update_visualization()
 
 func _process(_delta: float) -> void:
 	if Engine.is_editor_hint():
@@ -59,24 +64,7 @@ func _process(_delta: float) -> void:
 		visible = shouldDisplay
 
 	if shouldDisplay:
-		queue_redraw()
-
-func _draw() -> void:
-	if not cpai:
-		return
-
-	var circleCenter: Vector2 = cpai.get_target_circle_center()
-	var circleRadius: float = cpai.get_target_circle_radius()
-
-	var targetPosition: Vector2 = circleCenter + cpai.get_unit_targetted_point() * circleRadius
-
-	draw_arc(circleCenter, circleRadius, 0., TAU, circlePointCount,
-		circleColor, circleLineWidth, true)
-	
-	draw_circle(targetPosition, targetRadius, targetColor)
-	
-	draw_arc(targetPosition, targetRadius, 0., TAU, circlePointCount,
-		targetOutlineColor, targetOutlineWidth, true)
+		_update_visualization()
 #endregion
 
 #region Interface
@@ -88,12 +76,38 @@ func toggle_display() -> void:
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []
-	if not cpai:
-		warnings.append("A player action input component is required.")
+	if not player:
+		warnings.append("A player reference is required")
+	if not (get_node_or_null("%ControlCircle") is Sprite2D):
+		warnings.append("A unique ControlCircle Sprite2D child is required")
+	if not (get_node_or_null("%ControlPoint") is Sprite2D):
+		warnings.append("A unique ControlPoint Sprite2D child is required")
 	return warnings
 #endregion
 
 #region Private
+func _update_visualization() -> void:
+	var circleCenter: Vector2 = cpai.get_target_circle_center()
+	var circleRadius: float = cpai.get_target_circle_radius()
+
+	controlCircle.position = circleCenter
+	controlPoint.position = (
+		circleCenter
+		+ cpai.get_unit_targetted_point() * circleRadius
+	)
+
+	_update_circle_scale(circleRadius)
+
+func _update_circle_scale(circleRadius: float) -> void:
+	if not controlCircle or not controlCircle.texture:
+		return
+
+	var textureSize: Vector2 = controlCircle.texture.get_size()
+	var textureRadius: float = 0.5 * minf(textureSize.x, textureSize.y)
+	if textureRadius < 1e-5:
+		return
+
+	controlCircle.scale = Vector2.ONE * circleRadius / textureRadius
 
 #endregion
 #endregion

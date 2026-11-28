@@ -57,14 +57,14 @@ Player: CharacterBody2D
 ├── CPlayerLocomotionInput
 ├── CPlayerLocomotionController
 ├── CEntityLocomotion
-│   └── LocomotionFSML
+│   └── LocomotionFSM
 │       ├── Idle
 │       ├── Walk
 │       ├── Sprint
 │       └── Dash
 ├── CPlayerRotationController
 ├── CEntityRotation
-│   └── RotationFSML
+│   └── RotationFSM
 │       ├── TargetTHF
 │       └── LookatTHF
 ├── Hand
@@ -162,9 +162,6 @@ It supports two execution styles:
 - Manual: another component calls `handle_input()`, `update()`, and
   `physics_update()` at the desired point in its own update order.
 
-`FSML` is a small compatibility subclass that enables manual execution by
-default. It contains no separate transition implementation.
-
 Node names are not transition identifiers. Live state IDs are declared in the
 player and weapon scenes and use lowercase `snake_case`.
 
@@ -178,7 +175,7 @@ Weapon
 ├── Handle
 ├── Sprite2D
 ├── CWeaponMovementRotation
-│   └── MovementFSML
+│   └── MovementFSM
 │       ├── Idle
 │       ├── Return
 │       └── Attack

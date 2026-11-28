@@ -42,20 +42,20 @@ func _physics_process(_delta: float) -> void:
 func get_attack_pressed() -> bool:
 	return Input.is_action_pressed("Attack")
 
-## Returns the mouse target mapped into the fixed unit control circle.
+## Returns the mouse target mapped into the fixed unit control circle
 func get_unit_targetted_point() -> Vector2:
 	return unitTargettedPoint
 
-## Returns the center of the fixed mouse control circle in viewport space.
+## Returns the center of the fixed mouse control circle in viewport space
 func get_target_circle_center() -> Vector2:
 	return get_viewport().get_visible_rect().size * targetCircleCenterRatio
 
-## Returns the radius of the fixed mouse control circle in viewport space.
+## Returns the radius of the fixed mouse control circle in viewport space
 func get_target_circle_radius() -> float:
 	var viewportSize: Vector2 = get_viewport().get_visible_rect().size
 	return minf(viewportSize.x, viewportSize.y) * targetCircleRadiusRatio
 
-## Returns the mouse position as a global world-space target point.
+## Returns the mouse position as a global world space target point
 func get_global_targetted_point() -> Vector2:
 	return player.get_global_mouse_position()
 

@@ -51,11 +51,12 @@ func _physics_process(_delta: float) -> void:
 
 	# Get attack input
 	var attackInput = cpai.get_attack_pressed()
+	var unitTarget: Vector2 = cpai.get_unit_targetted_point()
 
-	if attackInput:
-		cer.globTarget = cpai.get_global_targetted_point()
+	if attackInput and unitTarget.length_squared() > 1e-6:
+		cer.globTarget = cer.entity.global_position + unitTarget
 		cer.request_state_change(STATE_LOOK_AT)
-	else:
+	elif not attackInput:
 		cer.targetRotation = cel._lnzDirection.angle()
 		cer.request_state_change(STATE_TARGET)
 

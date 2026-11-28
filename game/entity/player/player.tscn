@@ -6,7 +6,6 @@
 [ext_resource type="Script" uid="uid://b202ovfph2rnv" path="res://game/entity/player/components/c_player_locomotion_input.gd" id="4_w5y05"]
 [ext_resource type="Script" uid="uid://bi6gl7xwno8r1" path="res://game/entity/components/c_entity_locomotion.gd" id="5_ih27x"]
 [ext_resource type="Script" uid="uid://dj815e8a5w4lb" path="res://game/entity/player/components/c_player_locomotion_controller.gd" id="5_vqr5b"]
-[ext_resource type="Script" uid="uid://c7eb0t2ouwkrs" path="res://core/state_machine/fsml.gd" id="6_q5dhb"]
 [ext_resource type="Script" uid="uid://fg1h0i4i0fbi" path="res://game/entity/states/locomotion/st_entity_locomotion_idle.gd" id="8_vqr5b"]
 [ext_resource type="Script" uid="uid://dwy5rbfbodmmk" path="res://game/entity/components/c_entity_rotation.gd" id="9_ih27x"]
 [ext_resource type="Script" uid="uid://ycnwt40iqv50" path="res://game/entity/states/locomotion/st_entity_locomotion_walk.gd" id="9_w5y05"]
@@ -14,6 +13,7 @@
 [ext_resource type="Script" uid="uid://p7errmqm5yxd" path="res://game/entity/states/locomotion/st_entity_locomotion_dash.gd" id="11_cawmy"]
 [ext_resource type="Script" uid="uid://c1mr4j4tn345w" path="res://game/entity/player/components/c_player_rotation_controller.gd" id="12_vqr5b"]
 [ext_resource type="PackedScene" uid="uid://buvgpgvki638m" path="res://game/weapon/weapon.tscn" id="13_5h6xr"]
+[ext_resource type="Script" uid="uid://cv3heybity6mq" path="res://core/state_machine/fsm.gd" id="14_w5y05"]
 [ext_resource type="Script" uid="uid://pnbiunwg4ym1" path="res://core/motion/states/rotation/st_rotation_target_thf.gd" id="15_njf2w"]
 [ext_resource type="Texture2D" uid="uid://drr4qj2ywa4vk" path="res://ext/sprites/tech/marker_p.png" id="15_okbf6"]
 [ext_resource type="Script" uid="uid://c1bdr2d3rljsm" path="res://game/entity/components/hand.gd" id="15_su6xt"]
@@ -37,6 +37,7 @@ shape = SubResource("CircleShape2D_2dd1r")
 texture = ExtResource("2_ypewr")
 
 [node name="CPlayerActionInput" type="Node" parent="." unique_id=1783718332 node_paths=PackedStringArray("player")]
+unique_name_in_owner = true
 script = ExtResource("3_vqr5b")
 player = NodePath("..")
 metadata/_custom_type_script = "uid://wflu8l65ugd2"
@@ -54,34 +55,36 @@ script = ExtResource("5_ih27x")
 entity = NodePath("..")
 rcRef = NodePath("../CEntityRotation")
 
-[node name="LocomotionFSML" type="Node" parent="CEntityLocomotion" unique_id=192479242 node_paths=PackedStringArray("initialState")]
+[node name="LocomotionFSM" type="Node" parent="CEntityLocomotion" unique_id=270915036 node_paths=PackedStringArray("initialState")]
 unique_name_in_owner = true
-script = ExtResource("6_q5dhb")
+script = ExtResource("14_w5y05")
 initialState = NodePath("Idle")
+manuallyDriven = true
+metadata/_custom_type_script = "uid://cv3heybity6mq"
 
-[node name="Idle" type="Node" parent="CEntityLocomotion/LocomotionFSML" unique_id=977794275 node_paths=PackedStringArray("object")]
+[node name="Idle" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=977794275 node_paths=PackedStringArray("object")]
 script = ExtResource("8_vqr5b")
+object = NodePath("../..")
 stateId = &"idle"
-object = NodePath("../..")
 
-[node name="Walk" type="Node" parent="CEntityLocomotion/LocomotionFSML" unique_id=2103482589 node_paths=PackedStringArray("object")]
+[node name="Walk" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=2103482589 node_paths=PackedStringArray("object")]
 script = ExtResource("9_w5y05")
+object = NodePath("../..")
 stateId = &"walk"
-object = NodePath("../..")
 
-[node name="Sprint" type="Node" parent="CEntityLocomotion/LocomotionFSML" unique_id=146371784 node_paths=PackedStringArray("object")]
+[node name="Sprint" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=146371784 node_paths=PackedStringArray("object")]
 script = ExtResource("10_jw7m7")
-stateId = &"sprint"
 object = NodePath("../..")
+stateId = &"sprint"
 metadata/_custom_type_script = "uid://sskl87pb5gph"
 
-[node name="Dash" type="Node" parent="CEntityLocomotion/LocomotionFSML" unique_id=423293654 node_paths=PackedStringArray("object")]
+[node name="Dash" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=423293654 node_paths=PackedStringArray("object")]
 script = ExtResource("11_cawmy")
-stateId = &"dash"
 dashDuration = 0.11
 dashMagnitude = 360.0
 dashSpeedCurve = SubResource("Curve_2dd1r")
 object = NodePath("../..")
+stateId = &"dash"
 metadata/_custom_type_script = "uid://p7errmqm5yxd"
 
 [node name="CPlayerRotationController" type="Node" parent="." unique_id=390695162 node_paths=PackedStringArray("cer", "cel", "cpai")]
@@ -95,22 +98,23 @@ metadata/_custom_type_script = "uid://c1mr4j4tn345w"
 script = ExtResource("9_ih27x")
 entity = NodePath("..")
 
-[node name="RotationFSML" type="Node" parent="CEntityRotation" unique_id=930320857 node_paths=PackedStringArray("initialState")]
+[node name="RotationFSM" type="Node" parent="CEntityRotation" unique_id=2046175047 node_paths=PackedStringArray("initialState")]
 unique_name_in_owner = true
-script = ExtResource("6_q5dhb")
+script = ExtResource("14_w5y05")
 initialState = NodePath("TargetTHF")
-metadata/_custom_type_script = "uid://c7eb0t2ouwkrs"
+manuallyDriven = true
+metadata/_custom_type_script = "uid://cv3heybity6mq"
 
-[node name="TargetTHF" type="Node" parent="CEntityRotation/RotationFSML" unique_id=1042209441 node_paths=PackedStringArray("object")]
+[node name="TargetTHF" type="Node" parent="CEntityRotation/RotationFSM" unique_id=1042209441 node_paths=PackedStringArray("object")]
 script = ExtResource("15_njf2w")
-stateId = &"target_thf"
 object = NodePath("../..")
+stateId = &"target_thf"
 metadata/_custom_type_script = "uid://pnbiunwg4ym1"
 
-[node name="LookatTHF" type="Node" parent="CEntityRotation/RotationFSML" unique_id=794199346 node_paths=PackedStringArray("object")]
+[node name="LookatTHF" type="Node" parent="CEntityRotation/RotationFSM" unique_id=794199346 node_paths=PackedStringArray("object")]
 script = ExtResource("16_jqx0h")
-stateId = &"look_at_thf"
 object = NodePath("../..")
+stateId = &"look_at_thf"
 metadata/_custom_type_script = "uid://wjpiv3authl6"
 
 [node name="Hand" type="Node2D" parent="." unique_id=930788975]

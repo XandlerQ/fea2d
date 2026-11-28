@@ -73,9 +73,9 @@ func _ready() -> void:
 	)
 	if not hitbox.hurtbox_collision_detected.is_connected(_on_hitbox_hurtbox_collision_detected):
 		hitbox.hurtbox_collision_detected.connect(_on_hitbox_hurtbox_collision_detected)
-	if not wmrc.fsmlM.state_changed.is_connected(_on_movement_state_changed):
-		wmrc.fsmlM.state_changed.connect(_on_movement_state_changed)
-	_on_movement_state_changed(wmrc.fsmlM.get_state_id())
+	if not wmrc.fsmM.state_changed.is_connected(_on_movement_state_changed):
+		wmrc.fsmM.state_changed.connect(_on_movement_state_changed)
+	_on_movement_state_changed(wmrc.fsmM.get_state_id())
 
 	
 # func _physics_process(delta: float) -> void:
@@ -120,7 +120,7 @@ func generate_attack_context(targetObject: Node2D, relVel: Vector2) -> AttackCon
 	# Compute the damage based on the relative velocity at the collision point
 	# taking the geometry of the weapon into account
 	attackContext.damage = weaponStats.damage * relVel.length()
-	print(attackContext.damage)
+	# print(attackContext.damage)
 	return attackContext
 
 func generate_impact_context(

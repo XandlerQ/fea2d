@@ -239,8 +239,6 @@ There is one state-machine implementation: `FSM`.
   physics callbacks automatically.
 - With `manuallyDriven == true`, the owning component explicitly calls
   `handle_input()`, `update()`, or `physics_update()`.
-- `FSML` is a thin compatibility preset that enables `manuallyDriven` by
-  default. It must not duplicate transition or registry logic.
 
 Use automatic execution when the state machine independently controls a node.
 Use manual execution when a component needs precise ordering, such as updating
@@ -251,11 +249,11 @@ state velocity before transferring it to a physics body.
 Requests must respect the current state's interruptibility:
 
 ```gdscript
-if not fsml or not fsml.state:
+if not fsm or not fsm.state:
 	return
 
-if fsml.state.is_interruptible() or fsml.state.completed:
-	fsml.change_state(fsml.state, targetStateId, data)
+if fsm.state.is_interruptible() or fsm.state.completed:
+	fsm.change_state(fsm.state, targetStateId, data)
 ```
 
 Non-interruptible states must explicitly set `completed` when their operation
@@ -325,7 +323,7 @@ Public request methods should safely reject calls made before initialization:
 
 ```gdscript
 func request_state_change(targetStateId: StringName) -> void:
-	if not fsml or not fsml.state:
+	if not fsm or not fsm.state:
 		return
 	# Continue with the request.
 ```

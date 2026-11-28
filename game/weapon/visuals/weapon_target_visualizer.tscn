@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://g783coo75ktf"]
+
+[ext_resource type="Script" uid="uid://bna6snymcxm2a" path="res://game/weapon/visuals/weapon_target_visualizer.gd" id="1_80iqq"]
+[ext_resource type="Texture2D" uid="uid://d2gmbwn6twy08" path="res://ext/sprites/decals/reach_circle_64.png" id="1_hlrqw"]
+[ext_resource type="Texture2D" uid="uid://dvwu0q7t1p7yd" path="res://ext/sprites/decals/target_marker_8.png" id="2_80iqq"]
+
+[node name="WeaponTargetVisualizer" type="Node2D" unique_id=1518435274]
+script = ExtResource("1_80iqq")
+
+[node name="ReachCircle" type="Sprite2D" parent="." unique_id=995220611]
+unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 0.3137255)
+texture = ExtResource("1_hlrqw")
+
+[node name="InputtedTargetPoint" type="Sprite2D" parent="." unique_id=1594660922]
+unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 0.3137255)
+texture = ExtResource("2_80iqq")

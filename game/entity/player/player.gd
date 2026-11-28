@@ -7,7 +7,7 @@ class_name Player
 #endregion
 
 #region Exports
-
+@onready var cpai: CPlayerActionInput = get_node_or_null("%CPlayerActionInput") as CPlayerActionInput
 #endregion
 
 #region State

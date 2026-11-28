@@ -17,7 +17,7 @@ const STATE_ATTACK: StringName = &"attack"
 @export var weapon: Weapon = null
 
 ## Scene-owned weapon movement finite state machine.
-@onready var fsmlM: FSML = get_node_or_null("%MovementFSML") as FSML
+@onready var fsmM: FSM = get_node_or_null("%MovementFSM") as FSM
 #endregion
 
 #region State
@@ -29,9 +29,9 @@ var wPosition: Vector2 = Vector2.ZERO
 ## Weapon return status
 var returned: bool = false
 
-## Weapon target position.
-## Used by the Attack state to determine the weapon movement
-var wTarget: Vector2 = Vector2.ZERO
+## Device-independent target position within the unit control circle.
+## The active movement state decides how to map it into world space.
+var unitTarget: Vector2 = Vector2.ZERO
 
 ## Current rotation
 var rotation: float = 0.
@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or not initialized:
 		return
 
-	fsmlM.physics_update(delta)
+	fsmM.physics_update(delta)
 	_control_object()
 #endregion
 
@@ -108,17 +108,21 @@ func get_handle_rotation_offset() -> float:
 func target_rotation(pRotation: float) -> void:
 	targetRotation = pRotation - get_handle_rotation_offset()
 
+## Sets the device target position within the unit control circle
+func target_unit_position(pUnitTarget: Vector2) -> void:
+	unitTarget = pUnitTarget
+
 ## Applies the selected side of the given PhysicsCollisionResult2D taking
 ## current movement state into account
 func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCollisionInfo2D.Side = PhysicsCollisionInfo2D.Side.SOURCE) -> void:
 	# If the collision is not resolved or the result is invalid
-	if not result or not result.resolved or not fsmlM:
+	if not result or not result.resolved or not fsmM:
 		return
 	# Make sure that we are in the state that can be affected by a collision
-	if fsmlM.get_state_id() != STATE_ATTACK:
+	if fsmM.get_state_id() != STATE_ATTACK:
 		return
 
-	var attackState: StWeaponMovementAttack = fsmlM.state as StWeaponMovementAttack
+	var attackState: StWeaponMovementAttack = fsmM.state as StWeaponMovementAttack
 	if not attackState:
 		return
 
@@ -145,17 +149,17 @@ func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCol
 	_control_object()
 
 func request_movement_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
-	if not fsmlM or not fsmlM.state:
+	if not fsmM or not fsmM.state:
 		return
-	if fsmlM.state.is_interruptible() or (not fsmlM.state.is_interruptible() and fsmlM.state.completed):
-		fsmlM.change_state(fsmlM.state, newStateId, data)
+	if fsmM.state.is_interruptible() or (not fsmM.state.is_interruptible() and fsmM.state.completed):
+		fsmM.change_state(fsmM.state, newStateId, data)
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []
 	if not weapon:
 		warnings.append("A controlled Weapon is required.")
-	if not (get_node_or_null("%MovementFSML") is FSML):
-		warnings.append("A unique MovementFSML child is required.")
+	if not (get_node_or_null("%MovementFSM") is FSM):
+		warnings.append("A unique MovementFSM child is required.")
 	return warnings
 #endregion
 

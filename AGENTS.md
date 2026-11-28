@@ -30,3 +30,4 @@
 
 ## Formatting
 - For floating-point literals with no non-zero fractional digits, omit the trailing zero but preserve the decimal point (e.g., 3.0 → 3.).
+- Do not end comments describing functions or variables with a period

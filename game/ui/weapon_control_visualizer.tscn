@@ -1,6 +1,8 @@
 [gd_scene format=3 uid="uid://d2nkwwqu71m7r"]
 
 [ext_resource type="Script" uid="uid://chhfdkmo3e8lm" path="res://game/ui/weapon_control_visualizer.gd" id="1_visualizer"]
+[ext_resource type="Texture2D" uid="uid://wlpc1w4lbut4" path="res://ext/sprites/decals/reach_circle_128.png" id="2_wy60d"]
+[ext_resource type="Texture2D" uid="uid://dvwu0q7t1p7yd" path="res://ext/sprites/decals/target_marker_8.png" id="3_ja2lc"]
 
 [node name="WeaponControlVisualizer" type="Control" unique_id=2925102]
 layout_mode = 3
@@ -11,3 +13,13 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_visualizer")
+
+[node name="ControlCircle" type="Sprite2D" parent="." unique_id=1886078839]
+unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 0.3137255)
+texture = ExtResource("2_wy60d")
+
+[node name="ControlPoint" type="Sprite2D" parent="." unique_id=275326792]
+unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 0.3137255)
+texture = ExtResource("3_ja2lc")

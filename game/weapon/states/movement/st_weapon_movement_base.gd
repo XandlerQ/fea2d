@@ -106,7 +106,7 @@ func _thf_target_angle_align(angle: float, target: float, thf: float, delta: flo
 	var alpha: float = 1. - exp(-lambda * delta)
 	return lerp_angle(angle, target, alpha)
 
-func _compute_angular_spring_torque(k: float, dr: float) -> float:
+func _compute_angular_spring_torque_damp(k: float, dr: float) -> float:
 	# Shortest signed angular distance to the target
 	var d: float = wrapf(object.targetRotation - object.rotation, -PI, PI)
 
@@ -118,7 +118,7 @@ func _compute_angular_spring_torque(k: float, dr: float) -> float:
 	return torque
 
 func _perform_rotation_target_spring_wielder(delta: float, k: float, dr: float, wielderAngInh: float) -> void:
-	var torque = _compute_angular_spring_torque(k, dr)
+	var torque = _compute_angular_spring_torque_damp(k, dr)
 	var sInertia: float = max(object.inertia, 1e-5)
 	
 	var aAcc: float = torque / sInertia

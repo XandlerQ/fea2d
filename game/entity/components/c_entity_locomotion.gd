@@ -39,7 +39,7 @@ enum CollisionMethod {
 ## Controlled entity.
 @export var entity: Entity = null
 ## Scene-owned locomotion finite state machine.
-@onready var fsml: FSML = get_node_or_null("%LocomotionFSML") as FSML
+@onready var fsm: FSM = get_node_or_null("%LocomotionFSM") as FSM
 
 ## Rotation component
 @export var rcRef: CEntityRotation = null
@@ -71,7 +71,7 @@ func _ready() -> void:
 	assert(entity != null, 
 		("Entity controlled by CEntityLocomotion must be non null.")
 	)
-	assert(fsml != null, 
+	assert(fsm != null, 
 		("Finite State Machine of CEntityLocomotion must be non null.")
 	)
 	assert(rcRef != null, 
@@ -86,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 
-	fsml.physics_update(delta)
+	fsm.physics_update(delta)
 	var hasCollision: bool = _control_object()
 	
 	if not hasCollision:
@@ -101,17 +101,17 @@ func _physics_process(delta: float) -> void:
 
 #region Interface
 func request_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
-	if not fsml or not fsml.state:
+	if not fsm or not fsm.state:
 		return
-	if fsml.state.is_interruptible() or (not fsml.state.is_interruptible() and fsml.state.completed):
-		fsml.change_state(fsml.state, newStateId, data)
+	if fsm.state.is_interruptible() or (not fsm.state.is_interruptible() and fsm.state.completed):
+		fsm.change_state(fsm.state, newStateId, data)
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []
 	if not entity:
 		warnings.append("A controlled Entity is required.")
-	if not (get_node_or_null("%LocomotionFSML") is FSML):
-		warnings.append("A unique LocomotionFSML child is required.")
+	if not (get_node_or_null("%LocomotionFSM") is FSM):
+		warnings.append("A unique LocomotionFSM child is required.")
 	if not rcRef:
 		warnings.append("An entity rotation component is required.")
 	return warnings

@@ -53,6 +53,7 @@ func _physics_process(_delta: float) -> void:
 	
 	# Get attack input
 	var attackInput = cpai.get_attack_pressed()
+	var unitTarget: Vector2 = cpai.get_unit_targetted_point()
 
 	if not attackInput:
 		if not weapon.wmrc.returned:
@@ -62,10 +63,8 @@ func _physics_process(_delta: float) -> void:
 			weapon.wmrc.request_movement_state_change(STATE_IDLE)
 			# print("Idle")
 	else:
-		# For the player the weapon target is the global mouse position
-		# Save the target for the weapon movement stated to use
-		weapon.wmrc.wTarget = cpai.get_global_targetted_point()
-
+		# Pass the device-independent unit-circle target to the weapon.
+		weapon.wmrc.target_unit_position(unitTarget)
 		weapon.wmrc.request_movement_state_change(STATE_ATTACK)
 		# print("Attack")
 	
@@ -76,10 +75,10 @@ func _physics_process(_delta: float) -> void:
 		# Align the handle orientation with the hand during idle and return.
 		weapon.wmrc.target_rotation(weapon.hand.global_rotation)
 		# weapon.wmrc.target_rotation(player.rcRef.targetRotation)
-	else:
-		# Compute a rotation as a ratia of targeted point rotation
+	elif unitTarget.length_squared() > 1e-6:
+		# Compute a rotation as a ratio of targeted point rotation
 		# and the rotation derived from weapon location
-		var targetPRotation: float = (cpai.get_global_targetted_point() - player.global_position).angle()
+		var targetPRotation: float = unitTarget.angle()
 		var weaponPosRotation: float = (weapon.global_position - player.global_position).angle()
 
 		var targetRotation: float = lerp_angle(weaponPosRotation, targetPRotation, tRRatio)

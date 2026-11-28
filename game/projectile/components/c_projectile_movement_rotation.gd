@@ -12,9 +12,9 @@ class_name CProjectileMovementRotation
 @export var projectile: Projectile = null
 
 ## Movement finite state machine reference
-@export var fsmlM: FSML
+@export var fsmM: FSM
 ## Rotation finite state machine reference
-@export var fsmlR: FSML
+@export var fsmR: FSM
 #endregion
 
 #region State
@@ -48,23 +48,23 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
 
-	fsmlR.physics_update(delta)
-	fsmlM.physics_update(delta)
+	fsmR.physics_update(delta)
+	fsmM.physics_update(delta)
 	_control_object()
 #endregion
 
 #region Interface
 func request_movement_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
-	if not fsmlM or not fsmlM.state:
+	if not fsmM or not fsmM.state:
 		return
-	if fsmlM.state.is_interruptible() or (not fsmlM.state.is_interruptible() and fsmlM.state.completed):
-		fsmlM.change_state(fsmlM.state, newStateId, data)
+	if fsmM.state.is_interruptible() or (not fsmM.state.is_interruptible() and fsmM.state.completed):
+		fsmM.change_state(fsmM.state, newStateId, data)
 
 func request_rotation_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
-	if not fsmlR or not fsmlR.state:
+	if not fsmR or not fsmR.state:
 		return
-	if fsmlR.state.is_interruptible() or (not fsmlR.state.is_interruptible() and fsmlR.state.completed):
-		fsmlR.change_state(fsmlR.state, newStateId, data)
+	if fsmR.state.is_interruptible() or (not fsmR.state.is_interruptible() and fsmR.state.completed):
+		fsmR.change_state(fsmR.state, newStateId, data)
 
 func launch(direction: Vector2, initialVelocity: Vector2 = Vector2.ZERO, initialInheritedVelocity: Vector2 = Vector2.ZERO) -> void:
 	# Save launch direction
@@ -78,9 +78,9 @@ func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []
 	if not projectile:
 		warnings.append("A controlled Projectile is required.")
-	if not fsmlM:
+	if not fsmM:
 		warnings.append("A movement state machine is required.")
-	if not fsmlR:
+	if not fsmR:
 		warnings.append("A rotation state machine is required.")
 	return warnings
 #endregion

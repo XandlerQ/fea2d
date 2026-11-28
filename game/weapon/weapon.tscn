@@ -4,13 +4,14 @@
 [ext_resource type="Resource" uid="uid://cmadmhq6symky" path="res://game/weapon/test_stats.tres" id="2_njmmr"]
 [ext_resource type="Script" uid="uid://dorwkeoxo1tp3" path="res://game/weapon/components/c_weapon_movement_rotation.gd" id="3_iyg5g"]
 [ext_resource type="Texture2D" uid="uid://7blk5u4h20lv" path="res://ext/sprites/weapons/melee/16_shortsword.png" id="3_kc8d8"]
-[ext_resource type="Script" uid="uid://c7eb0t2ouwkrs" path="res://core/state_machine/fsml.gd" id="4_lopa8"]
+[ext_resource type="Script" uid="uid://cv3heybity6mq" path="res://core/state_machine/fsm.gd" id="5_4wyu1"]
 [ext_resource type="Script" uid="uid://bye52yawlu0li" path="res://game/weapon/states/movement/st_weapon_movement_idle.gd" id="5_xmlwb"]
 [ext_resource type="Script" uid="uid://lrgvklvfe0ws" path="res://game/weapon/states/movement/st_weapon_movement_return.gd" id="6_23vfj"]
 [ext_resource type="Script" uid="uid://cd6jgbbukvfut" path="res://game/weapon/states/movement/st_weapon_movement_attack.gd" id="7_05j3y"]
 [ext_resource type="Script" uid="uid://bo243142qd0rq" path="res://game/combat/components/hitbox_2d.gd" id="9_1d4ef"]
 [ext_resource type="Script" uid="uid://b8cpynv2yc4i" path="res://core/effects/visual/visual_trail_velocity.gd" id="10_4wyu1"]
 [ext_resource type="Script" uid="uid://bbvtukej6jlc4" path="res://core/effects/visual/visual_trail_segment.gd" id="11_4wyu1"]
+[ext_resource type="PackedScene" uid="uid://g783coo75ktf" path="res://game/weapon/visuals/weapon_target_visualizer.tscn" id="12_38x62"]
 
 [sub_resource type="Curve" id="Curve_2dd1r"]
 _data = [Vector2(0, 0), 0.0, 2.3799999, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
@@ -19,6 +20,14 @@ point_count = 2
 [sub_resource type="Curve" id="Curve_1d4ef"]
 _data = [Vector2(0, 0), 0.0, 2.38, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 2
+
+[sub_resource type="Curve" id="Curve_ssywj"]
+_data = [Vector2(0, 0), 0.0, 1.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(0.5, 0.5), 0.0, 0.0, 0, 0, Vector2(1, 0.5), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_nem8u"]
+_data = [Vector2(0, 0), 0.0, 1.0, 0, 0, Vector2(0.25, 0.5), 0.0, 0.0, 0, 0, Vector2(0.5, 0.5), 0.0, 0.0, 0, 0, Vector2(1, 0.5), 0.0, 0.0, 0, 0]
+point_count = 4
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_2dd1r"]
 radius = 2.0
@@ -44,6 +53,7 @@ scale = Vector2(0.99999994, 0.99999994)
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=717676400]
 position = Vector2(3, 0)
 rotation = 0.7853982
+scale = Vector2(0.99999994, 0.99999994)
 texture = ExtResource("3_kc8d8")
 
 [node name="CWeaponMovementRotation" type="Node" parent="." unique_id=1093060732 node_paths=PackedStringArray("weapon")]
@@ -52,14 +62,14 @@ script = ExtResource("3_iyg5g")
 weapon = NodePath("..")
 metadata/_custom_type_script = "uid://dorwkeoxo1tp3"
 
-[node name="MovementFSML" type="Node" parent="CWeaponMovementRotation" unique_id=859083302 node_paths=PackedStringArray("initialState")]
+[node name="MovementFSM" type="Node" parent="CWeaponMovementRotation" unique_id=71800941 node_paths=PackedStringArray("initialState")]
 unique_name_in_owner = true
-script = ExtResource("4_lopa8")
+script = ExtResource("5_4wyu1")
 initialState = NodePath("Idle")
 manuallyDriven = true
-metadata/_custom_type_script = "uid://c7eb0t2ouwkrs"
+metadata/_custom_type_script = "uid://cv3heybity6mq"
 
-[node name="Idle" type="Node" parent="CWeaponMovementRotation/MovementFSML" unique_id=205614616 node_paths=PackedStringArray("object")]
+[node name="Idle" type="Node" parent="CWeaponMovementRotation/MovementFSM" unique_id=205614616 node_paths=PackedStringArray("object")]
 script = ExtResource("5_xmlwb")
 dragCurve = SubResource("Curve_2dd1r")
 drAng = 0.92
@@ -68,7 +78,7 @@ object = NodePath("../..")
 stateId = &"idle"
 metadata/_custom_type_script = "uid://bye52yawlu0li"
 
-[node name="Return" type="Node" parent="CWeaponMovementRotation/MovementFSML" unique_id=1838455419 node_paths=PackedStringArray("object")]
+[node name="Return" type="Node" parent="CWeaponMovementRotation/MovementFSM" unique_id=1838455419 node_paths=PackedStringArray("object")]
 script = ExtResource("6_23vfj")
 dragCurve = SubResource("Curve_1d4ef")
 drAng = 0.92
@@ -77,8 +87,12 @@ object = NodePath("../..")
 stateId = &"return"
 metadata/_custom_type_script = "uid://lrgvklvfe0ws"
 
-[node name="Attack" type="Node" parent="CWeaponMovementRotation/MovementFSML" unique_id=601342622 node_paths=PackedStringArray("object")]
+[node name="Attack" type="Node" parent="CWeaponMovementRotation/MovementFSM" unique_id=1057612728 node_paths=PackedStringArray("object")]
 script = ExtResource("7_05j3y")
+distanceForceCurveBonus = SubResource("Curve_ssywj")
+distanceForceCurveBase = SubResource("Curve_nem8u")
+distanceTorqueCurveBonus = SubResource("Curve_ssywj")
+distanceTorqueCurveBase = SubResource("Curve_nem8u")
 object = NodePath("../..")
 stateId = &"attack"
 metadata/_custom_type_script = "uid://cd6jgbbukvfut"
@@ -108,3 +122,6 @@ script = ExtResource("11_4wyu1")
 pLifetime = 0.1
 maxPoints = 10
 metadata/_custom_type_script = "uid://bbvtukej6jlc4"
+
+[node name="WeaponTargetVisualizer" parent="." unique_id=1518435274 node_paths=PackedStringArray("attackState") instance=ExtResource("12_38x62")]
+attackState = NodePath("../CWeaponMovementRotation/MovementFSM/Attack")
