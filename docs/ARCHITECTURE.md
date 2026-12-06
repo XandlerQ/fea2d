@@ -235,7 +235,7 @@ is normalized from `0..PI` into `0..1` and samples:
 - `distanceTorqueCurveBase`: the normal target-rotation torque profile.
 - `distanceTorqueCurveBonus`: the controlled sweet-spot torque profile.
 
-The selected profile is multiplied by `torqueScale`, currently `35000.` by
+The selected profile is multiplied by `torqueScale`, currently `8000.` by
 default, and signed toward the target rotation. Angular damping opposes the
 integrated attack angular velocity using a damping coefficient inferred from
 `torqueScale`, `PI`, movement inertia, and `drAng`. Torque caused by applying the
@@ -250,6 +250,11 @@ independently by assigning distinct resources.
 After integration, handle position is limited to `wReach`. When that constraint
 activates, the outward component of linear weapon velocity is removed so velocity
 does not continue accumulating against the reach boundary.
+
+`WeaponTargetVisualizer` displays the input target inside the control circle and
+colors it from dark red at final linear force score `0.` to dark green at score
+`1.`. The feedback therefore represents both velocity control quality and the
+distance-dependent force profile.
 
 Because child `_ready()` callbacks run before the parent's, the movement
 component waits for `Weapon.ready` before reading the weapon's scene-owned

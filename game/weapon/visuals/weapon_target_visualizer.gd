@@ -19,6 +19,10 @@ class_name WeaponTargetVisualizer
 @export var displayEnabled: bool = true
 ## Only displays the visualization while the referenced attack state is active
 @export var showOnlyWhileAttacking: bool = true
+## Input target color for the lowest weapon control score
+@export var badControlColor: Color = Color(0.85, 0.04, 0.04, 1.)
+## Input target color for the highest weapon control score
+@export var goodControlColor: Color = Color(0.04, 0.85, 0.04, 1.)
 #endregion
 
 #region State
@@ -85,6 +89,13 @@ func _update_visualization() -> void:
 
 	reachCircle.position = Vector2.ZERO
 	inputtedTargetPoint.position = attackState.inputtedTarget - targetCenter
+
+	var controlColor: Color = badControlColor.lerp(
+		goodControlColor,
+		clampf(attackState.score, 0., 1.)
+	)
+	controlColor.a = inputtedTargetPoint.self_modulate.a
+	inputtedTargetPoint.self_modulate = controlColor
 	
 	_update_reach_sprite_scale()
 

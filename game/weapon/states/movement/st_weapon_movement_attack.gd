@@ -71,7 +71,7 @@ var inputtedTarget: Vector2 = Vector2.ZERO
 ## Target point velocity relative to the wielder
 var targetVel: Vector2 = Vector2.ZERO
 
-## Weapon control score
+## Final linear distance force score
 var score: float = 1.
 
 ## Target point position from the previous physics update relative to the wielder
@@ -176,7 +176,7 @@ func physics_update(delta: float) -> void:
 	)
 	
 	
-	# Define a variable for the final control score
+	# Reset the final control score before evaluating moving-handle control
 	var controlScore: float = 1.
 
 	# Compute relative velocity

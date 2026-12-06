@@ -125,3 +125,5 @@ metadata/_custom_type_script = "uid://bbvtukej6jlc4"
 
 [node name="WeaponTargetVisualizer" parent="." unique_id=1518435274 node_paths=PackedStringArray("attackState") instance=ExtResource("12_38x62")]
 attackState = NodePath("../CWeaponMovementRotation/MovementFSM/Attack")
+badControlColor = null
+goodControlColor = null
