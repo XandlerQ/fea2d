@@ -344,15 +344,38 @@ Prefer signals when a component reports an event without owning the response.
 Current examples include:
 
 - `Hitbox2D` reports detected hurtbox collisions.
-- `Hurtbox2D` reports received attacks and collision impacts.
+- `Hurtbox2D` reports received attacks, general impacts, and collision results.
 - State machines report state-ID changes.
 
 Pass typed context objects when an event contains multiple related values.
-`AttackContext`, `CollisionInfo2D`, and `PhysicsCollisionResult2D` are examples.
-Avoid signals with long, position-dependent argument lists.
+`AttackContext`, `ImpactContext2D`, `CollisionInfo2D`, and
+`PhysicsCollisionResult2D` are examples. Avoid signals with long,
+position-dependent argument lists.
 
 The sender should construct the context, while the receiver decides what the
 event means for its own health, movement, effects, or AI.
+
+### Runtime request objects
+
+Use a typed `RefCounted` request when one runtime operation needs several
+related values and is likely to gain more configuration. For example,
+`ParticleSpawnRequest2D` carries the particle scene, global transform, and
+per-spawn intensity from an impact response to the transient-particle manager.
+
+Keep responsibilities separated across the request pipeline:
+
+- The producer interprets the event and fills the request.
+- The manager validates the request and owns creation and lifetime.
+- The created object applies configuration specific to its implementation.
+
+Requests should primarily contain data. Do not put scene-tree ownership or
+effect-specific spawning behavior into the request itself. This keeps manager
+interfaces stable while allowing new optional parameters to be added without a
+long positional argument list.
+
+Use `Resource` for reusable designer-authored configuration and `RefCounted`
+for short-lived per-event or per-spawn data. A runtime request should not be
+shared and mutated as though it were an authored resource.
 
 ## 10. Data belongs in resources
 
@@ -487,6 +510,25 @@ At minimum, verify:
 When automated tests are introduced, add a small scene-instantiation test and
 state-transition test for every reusable gameplay scene.
 
+### Step 10: Synchronize documentation
+
+Inspect the repository's Markdown after implementing or changing behavior.
+Update every description that the implementation made incomplete or inaccurate.
+Documentation synchronization is part of implementation completion and does not
+need to be requested as a separate follow-up.
+
+Use the documentation files according to their responsibilities:
+
+- Update `docs/ARCHITECTURE.md` for current systems, runtime flow, configuration,
+  and extension points.
+- Update `docs/CODING_GUIDELINES.md` when the change establishes or revises a
+  development convention.
+- Update `README.md` only when repository-level setup, entry points, or navigation
+  changes.
+
+Describe only behavior that is actually implemented. Do not present planned,
+experimental, or partially implemented behavior as current functionality.
+
 ## 13. Feature checklist
 
 Before considering a feature complete, answer yes to the applicable items:
@@ -506,4 +548,6 @@ Before considering a feature complete, answer yes to the applicable items:
 - Are mandatory invariants asserted at runtime?
 - Are events communicated using signals and typed context objects where useful?
 - Does the reusable scene also work when instantiated as a child scene?
+- Have relevant Markdown files been checked and synchronized with the implemented
+  behavior, configuration, and architecture?
 

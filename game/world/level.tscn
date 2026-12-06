@@ -8,6 +8,9 @@
 [ext_resource type="Texture2D" uid="uid://d2gmbmaajxdsk" path="res://ext/sprites/entities/agent.png" id="5_ii5h2"]
 [ext_resource type="Script" uid="uid://d3fibxsp1vr5t" path="res://game/combat/components/health_component.gd" id="6_health"]
 [ext_resource type="PackedScene" uid="uid://d2nkwwqu71m7r" path="res://game/ui/weapon_control_visualizer.tscn" id="8_4g85k"]
+[ext_resource type="Script" uid="uid://c7uj124jikfsg" path="res://game/effects/visual/particles/impact_particle_component_2d.gd" id="8_v7bki"]
+[ext_resource type="PackedScene" uid="uid://c6tsb83bttl7e" path="res://game/effects/visual/particles/test_particles.tscn" id="9_1bt03"]
+[ext_resource type="Script" uid="uid://bqocgrouwyb1a" path="res://game/effects/visual/particles/transient_particle_manager_2d.gd" id="10_lo02c"]
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_2dd1r"]
 bounce = 0.5
@@ -64,7 +67,17 @@ hurtboxes = [NodePath("../Hurtbox2D")]
 maxHealth = 10000.0
 metadata/_custom_type_script = "uid://d3fibxsp1vr5t"
 
+[node name="ImpactParticleComponent2D" type="Node" parent="BreakablePhysicsObject2D" unique_id=695509069 node_paths=PackedStringArray("hurtbox")]
+script = ExtResource("8_v7bki")
+hurtbox = NodePath("../Hurtbox2D")
+particleScene = ExtResource("9_1bt03")
+metadata/_custom_type_script = "uid://c7uj124jikfsg"
+
 [node name="UI" type="CanvasLayer" parent="." unique_id=2042113513]
 
 [node name="WeaponControlVisualizer" parent="UI" unique_id=2925102 node_paths=PackedStringArray("player") instance=ExtResource("8_4g85k")]
 player = NodePath("../../Player")
+
+[node name="ParticleManager2D" type="Node2D" parent="." unique_id=1025043802]
+script = ExtResource("10_lo02c")
+metadata/_custom_type_script = "uid://bqocgrouwyb1a"

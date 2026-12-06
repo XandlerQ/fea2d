@@ -56,19 +56,19 @@ func _ready() -> void:
 		return
 
 	top_level = true
-	assert(handle != null, 
+	assert(handle != null,
 		("Marker2D handle of Weapon must be non null.")
 	)
-	assert(wmrc != null, 
+	assert(wmrc != null,
 		("CWeaponMovementRotation wmrc of Weapon must be non null.")
 	)
 	assert(hitbox != null,
 		("Hitbox of Weapon must be non null.")
 	)
-	assert(hand != null, 
+	assert(hand != null,
 		("Hand hand of Weapon must be non null.")
 	)
-	assert(weaponStats != null, 
+	assert(weaponStats != null,
 		("Attack stats of Weapon must be non null.")
 	)
 	if not hitbox.hurtbox_collision_detected.is_connected(_on_hitbox_hurtbox_collision_detected):
@@ -77,7 +77,7 @@ func _ready() -> void:
 		wmrc.fsmM.state_changed.connect(_on_movement_state_changed)
 	_on_movement_state_changed(wmrc.fsmM.get_state_id())
 
-	
+
 # func _physics_process(delta: float) -> void:
 # 	print(velocity.length())
 #endregion
@@ -92,11 +92,11 @@ func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCol
 func fill_collision_physics_info(info: PhysicsCollisionInfo2D, side: PhysicsCollisionInfo2D.Side) -> bool:
 	# Clear
 	info.clear_physics_side(side)
-	
+
 	# Check the validity of movement and rotation component
 	if not is_instance_valid(wmrc):
 		return false
-	
+
 	# Fill the PhysicsCollisionInfo2D
 	info.fill_physics_side(side, global_position, wmrc.wVelocity, wmrc.angularVelocity,
 		1. / maxf(weaponStats.attackMass, 1e-5), 1. / maxf(weaponStats.attackInertia, 1e-5),
@@ -183,14 +183,14 @@ func _handle_collision_hit_physics(collisionInfo: CollisionInfo2D) -> PhysicsCol
 
 	# Create the physics collsion info object
 	var physicsCollisionInfo: PhysicsCollisionInfo2D = PhysicsCollisionInfo2D.new()
-	
+
 	# Copy over the collision info from the Hitbox
 	physicsCollisionInfo.copy_from(collisionInfo)
-	
+
 	# Fill info for weapon (source)
 	if not fill_collision_physics_info(physicsCollisionInfo, PhysicsCollisionInfo2D.Side.SOURCE):
 		return result
-	
+
 	# Check if the target object is valid
 	if not targetObject:
 		return result
@@ -204,7 +204,7 @@ func _handle_collision_hit_physics(collisionInfo: CollisionInfo2D) -> PhysicsCol
 	elif not physicsCollisionInfo.fill_from_body(targetObject, PhysicsCollisionInfo2D.Side.TARGET):
 		return result
 
-	
+
 	result = PhysicsCollisionHandling2D.process_collision(physicsCollisionInfo)
 
 	# Make no position correction for the weapon-based collisions
@@ -216,12 +216,12 @@ func _handle_collision_hit_physics(collisionInfo: CollisionInfo2D) -> PhysicsCol
 func _on_hitbox_hurtbox_collision_detected(collisionInfo: CollisionInfo2D) -> void:
 	if not collisionInfo or not is_instance_valid(collisionInfo.target):
 		return
-	
+
 	# Since the collision comes from the Hitbox for the collision geometry
 	# we need to explicitly compute the contact geometry
 	if not collisionInfo.compute_contact_geometry():
 		return
-	
+
 	# First extract the Hurtbox
 	var hurtbox: Hurtbox2D = collisionInfo.target as Hurtbox2D
 	if not hurtbox:

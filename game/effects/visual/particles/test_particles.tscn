@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://c6tsb83bttl7e"]
+
+[ext_resource type="Script" uid="uid://dritxio4yckvv" path="res://game/effects/visual/particles/transient_particles_2d.gd" id="1_ilskb"]
+
+[sub_resource type="Curve" id="Curve_3t5ap"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_5nagn"]
+curve = SubResource("Curve_3t5ap")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_2dd1r"]
+particle_flag_disable_z = true
+spread = 10.0
+initial_velocity_min = 10.0
+initial_velocity_max = 20.0
+gravity = Vector3(0, 0, 0)
+damping_min = 300.0
+damping_max = 300.0
+scale_max = 2.0
+color = Color(0.8, 0.015999986, 0.015999986, 1)
+alpha_curve = SubResource("CurveTexture_5nagn")
+
+[node name="TestParticles" type="Node2D" unique_id=607205393 node_paths=PackedStringArray("particles")]
+script = ExtResource("1_ilskb")
+particles = NodePath("GPUParticles2D")
+
+[node name="GPUParticles2D" type="GPUParticles2D" parent="." unique_id=1457586467]
+emitting = false
+amount = 16
+lifetime = 2.0
+one_shot = true
+explosiveness = 0.98
+process_material = SubResource("ParticleProcessMaterial_2dd1r")

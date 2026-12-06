@@ -7,12 +7,13 @@ them, see [Coding Guidelines](CODING_GUIDELINES.md).
 ## Project purpose
 
 FeA2D is currently a top-down physics-combat prototype. Its most developed
-feature is a spring-simulated melee weapon whose movement, collision response,
-and damage depend on physical velocity.
+feature is a physically simulated melee weapon whose movement uses state-specific
+spring and curve-driven control, while collision response and damage depend on
+physical velocity.
 
-The repository is not yet a complete RPG. Health consumption, enemies,
-projectile casting, inventory, progression, UI, saving, and authored levels are
-either incomplete or absent.
+The repository is not yet a complete RPG. Enemies, projectile casting,
+inventory, progression, UI, saving, and authored levels are either incomplete
+or absent.
 
 ## Top-level layout
 
@@ -44,6 +45,10 @@ Level
 
 `level.gd` only handles the `End Simulation` input and quits the application.
 The level is a mechanics sandbox rather than a gameplay level.
+
+The breakable physics object also contains a `HealthComponent` and an
+`ImpactParticleComponent2D`. A level-owned `TransientParticleManager2D` holds
+the transient effects created by impact responses.
 
 ## Player scene
 
@@ -194,9 +199,57 @@ velocity, rotation, angular velocity, target point, and return status.
 Its states are:
 
 - `idle`: keeps the handle at the wielder's hand and adds small visual drag.
-- `attack`: uses damped linear and angular springs to pull the handle toward a
-  limited target point; it inherits some wielder motion and limits reach.
+- `attack`: applies curve-shaped force toward a limited target point and
+  curve-shaped torque toward the target rotation. Linear and angular damping,
+  wielder-motion inheritance, and reach limiting remain part of the simulation.
 - `return`: springs the displaced weapon back to the hand before idle resumes.
+
+### Attack movement control
+
+The attack state maps mouse input into a target point inside a circle with radius
+`targetReach`. The handle may move within `wReach`. Their maximum possible
+separation is therefore `targetReach + wReach`, which maps handle-to-target
+distance into the normalized `0..1` input used by the force curves.
+
+Linear drive uses two designer-authored profiles:
+
+- `distanceForceCurveBase`: the normal force profile without the controlled
+  sweet-spot bonus.
+- `distanceForceCurveBonus`: the force profile available during controlled
+  movement.
+
+The sampled profile is multiplied by `forceScale`, currently `3200.` by default,
+and directed from the handle toward the target point. Linear damping opposes the
+handle's simulated relative velocity, and final force is bounded by `maxForce`.
+
+The state measures smoothed target velocity and compares its component along the
+handle's movement direction with handle velocity. This produces a
+`controlScore`. Stationary target input while the handle is moving is penalized.
+The score blends the base and bonus force profiles, rewarding target motion that
+remains consistent with the weapon swing while allowing curved input paths around
+the control circle.
+
+Attack rotation uses the same control score. The shortest signed angular error
+is normalized from `0..PI` into `0..1` and samples:
+
+- `distanceTorqueCurveBase`: the normal target-rotation torque profile.
+- `distanceTorqueCurveBonus`: the controlled sweet-spot torque profile.
+
+The selected profile is multiplied by `torqueScale`, currently `35000.` by
+default, and signed toward the target rotation. Angular damping opposes the
+integrated attack angular velocity using a damping coefficient inferred from
+`torqueScale`, `PI`, movement inertia, and `drAng`. Torque caused by applying the
+linear force at the offset handle is added before the combined result is bounded
+by `maxTorque`.
+
+The current shortsword scene assigns the same bonus Curve resource to force and
+torque and likewise shares one base Curve resource. The script exposes separate
+force and torque curve fields, so future weapon configurations may tune them
+independently by assigning distinct resources.
+
+After integration, handle position is limited to `wReach`. When that constraint
+activates, the outward component of linear weapon velocity is removed so velocity
+does not continue accumulating against the reach boundary.
 
 Because child `_ready()` callbacks run before the parent's, the movement
 component waits for `Weapon.ready` before reading the weapon's scene-owned
@@ -218,13 +271,22 @@ Weapon enters attack
   → PhysicsCollisionInfo2D receives physical properties for both sides
   → PhysicsCollisionHandling2D calculates the impulse result
   → Weapon and target receive their collision responses
+  → Weapon creates ImpactContext2D from the contact data
+  → Hurtbox emits impact_received
+  → Impact listeners create presentation responses
   → Weapon creates AttackContext from relative contact velocity
   → Hurtbox emits attack_received
 ```
 
 `Hitbox2D` keeps a short per-hurtbox cooldown to suppress immediate repeated
-hits. `Hurtbox2D` does not decide damage or movement behavior; it forwards typed
-attack and collision events to listeners.
+hits. `Hurtbox2D` does not decide damage, movement, or presentation behavior;
+it forwards typed attack, impact, and collision events to listeners.
+
+`ImpactContext2D` is a general contact description rather than an attack-only
+event. It carries the source, target, global contact position, target-to-source
+normal, and both participants' pre-response contact-point velocities. This lets
+presentation systems react to physical contact without depending on damage
+rules.
 
 Weapon damage is currently calculated as:
 
@@ -232,8 +294,9 @@ Weapon damage is currently calculated as:
 WeaponStats.damage × relative contact velocity magnitude
 ```
 
-`HealthComponent` is still empty, so no system currently consumes the attack
-event and subtracts health.
+`HealthComponent` listens to configured hurtboxes, subtracts received attack
+damage, and reports health changes, applied damage, and depletion. The current
+`BreakablePhysicsObject2D` removes itself when its health is depleted.
 
 ## Custom collision subsystem
 
@@ -278,6 +341,49 @@ unique node name.
 `visual_trail_simple.gd` and the older `visual_trail_backu.gd` are alternative
 or legacy implementations and are not used by the current weapon scene.
 
+## Transient impact particles
+
+The transient-particle system separates impact observation, spawn description,
+effect ownership, and particle playback:
+
+```text
+Hurtbox2D.impact_received
+  → ImpactParticleComponent2D
+    → ParticleSpawnRequest2D
+      → TransientParticleManager2D
+        → TransientParticles2D
+          → GPUParticles2D
+```
+
+`ImpactParticleComponent2D` is a target-owned response component. It listens to
+an exported hurtbox and uses an exported transient-particle scene. For each
+impact, it derives normalized intensity from relative contact speed, blends the
+relative-velocity direction with the contact normal, and creates a
+`ParticleSpawnRequest2D` containing the scene, global transform, and intensity.
+
+`ParticleSpawnRequest2D` is a short-lived `RefCounted` value object. It keeps
+per-spawn configuration out of the manager method signature and can gain new
+configuration fields without changing the ownership flow.
+
+The level contains one `TransientParticleManager2D`. It registers itself as the
+active instance, validates each request, instantiates its scene, and retains all
+active transient effects as children. It applies the request after the effect's
+`_ready()` initialization and before starting emission.
+
+Every particle scene used by the manager must have a `TransientParticles2D`
+root with a configured one-shot `GPUParticles2D` child using a
+`ParticleProcessMaterial`. The wrapper duplicates that process material for
+each runtime effect, so intensity changes do not mutate the scene resource or
+other active instances. Intensity interpolates the configured low- and
+high-intensity velocity and spread multipliers. Finished effects emit their own
+`finished` signal and normally free themselves, releasing the per-instance
+material with the node.
+
+The manager deliberately owns only creation and lifetime. Impact interpretation
+belongs to response components, while parameter application belongs to the
+particle effect. Additional impact responses can reuse the same request and
+manager pipeline.
+
 ## Projectile scaffolding
 
 Projectile code is present but not connected to a scene or gameplay loop:
@@ -307,9 +413,9 @@ guard legitimate calls made before initialization.
 
 The clearest next systems to build on top of the existing architecture are:
 
-- A health component listening to `Hurtbox2D.attack_received`
 - Enemy controllers that drive existing locomotion, rotation, and weapons
 - A complete projectile scene using the existing movement and tunnelling types
+- Multiple material- or impact-type-specific particle responses
 - Entity-to-entity collision-pair deduplication
 - Reusable base entity scenes
 - Authored world scenes and tilemaps
