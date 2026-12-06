@@ -127,8 +127,13 @@ The locomotion component supports four response modes:
 - `PhysicsTarget`: run the custom impulse solver for the target only.
 - `FullPhysics`: apply the custom result to both participants.
 
-Entity-to-entity custom resolution is currently disabled to avoid resolving the
-same collision pair twice.
+Entity-to-entity contacts reported by `move_and_slide()` use the two-sided
+`FullPhysics` response in all modes except `MoveAndSlide`. If either entity uses
+`MoveAndSlide`, the pair uses Godot's kinematic response only. Locomotion
+components share a pair cache that resets each physics tick. The first contact
+in a pair that produces an impulse or positional correction applies the result
+to both entities. The response is immediate, so which entity moves first can
+affect movement within that tick.
 
 ## Entity rotation
 
@@ -443,7 +448,6 @@ The clearest next systems to build on top of the existing architecture are:
 - Enemy controllers that drive existing locomotion, rotation, and weapons
 - A complete projectile scene using the existing movement and tunnelling types
 - Multiple material- or impact-type-specific particle responses
-- Entity-to-entity collision-pair deduplication
 - Reusable base entity scenes
 - Authored world scenes and tilemaps
 - Automated scene-instantiation and state-transition tests

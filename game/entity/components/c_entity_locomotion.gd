@@ -24,7 +24,7 @@ enum CollisionMethod {
 	## both the entity and the other object
 	FullPhysics
 }
-## Selected collision handling method
+## Selected response for props, or MoveAndSlide to opt out of all custom responses
 @export var collisionMethod: CollisionMethod = CollisionMethod.Force
 
 ## Whether to copy the resolved velocity after move_and_slide
@@ -46,6 +46,10 @@ enum CollisionMethod {
 #endregion
 
 #region State
+## Entity pairs resolved during the current physics tick, shared by all locomotion components
+static var _resolvedEntityPairFrame: int = -1
+static var _resolvedEntityPairs: Dictionary = {}
+
 ## Current velocity.
 var velocity: Vector2 = Vector2.ZERO
 ## Current movement direction (intent)
@@ -132,18 +136,15 @@ func _handle_collisions() -> void:
 		var collision: KinematicCollision2D = entity.get_slide_collision(i)
 		var target: Object = collision.get_collider()
 
-		# Handle collisions only with rigid and static bodies
-		if target is not RigidBody2D and target is not StaticBody2D:
+		if target is not Entity and target is not RigidBody2D and target is not StaticBody2D:
 			continue
 
-		# Save the id of the target object to ensure
-		# that the collision is handled only once
-		var targetId: int = target.get_instance_id()
-		
-		if handledIds.has(targetId):
-			continue
-		
-		handledIds[targetId] = true
+		# Entity pairs are deduplicated after a usable response is found
+		if target is not Entity:
+			var targetId: int = target.get_instance_id()
+			if handledIds.has(targetId):
+				continue
+			handledIds[targetId] = true
 
 		# Create the physics collision object
 		var phColInfo: PhysicsCollisionInfo2D = PhysicsCollisionInfo2D.new()
@@ -166,10 +167,33 @@ func _handle_collisions() -> void:
 		_process_physics_collision(phColInfo)
 
 func _process_physics_collision(phCollision: PhysicsCollisionInfo2D) -> bool:
-	# TODO: Enable entity-to-entity responses after adding shared collision-pair
-	# deduplication so both entities cannot resolve the same impact twice.
 	if phCollision.target is Entity:
-		return false
+		if collisionMethod == CollisionMethod.MoveAndSlide or not is_instance_valid(phCollision.target.lcRef):
+			return false
+		if phCollision.target.lcRef.collisionMethod == CollisionMethod.MoveAndSlide:
+			return false
+
+		var frame: int = Engine.get_physics_frames()
+		if _resolvedEntityPairFrame != frame:
+			_resolvedEntityPairFrame = frame
+			_resolvedEntityPairs.clear()
+
+		var sourceId: int = entity.get_instance_id()
+		var targetId: int = phCollision.target.get_instance_id()
+		var pairKey: String = "%d/%d" % [mini(sourceId, targetId), maxi(sourceId, targetId)]
+		if _resolvedEntityPairs.has(pairKey):
+			return false
+
+		var result: PhysicsCollisionResult2D = PhysicsCollisionHandling2D.process_collision(phCollision)
+		if not result.resolved:
+			return false
+		if result.separating and result.posCorrS == Vector2.ZERO and result.posCorrT == Vector2.ZERO:
+			return false
+
+		entity.apply_collision_response(result, PhysicsCollisionInfo2D.Side.SOURCE)
+		phCollision.target.apply_collision_response(result, PhysicsCollisionInfo2D.Side.TARGET)
+		_resolvedEntityPairs[pairKey] = true
+		return true
 
 	if collisionMethod == CollisionMethod.Force:
 		# Cast to RigidBody
