@@ -1,6 +1,8 @@
 extends StEntityLocomotionBase
 class_name StEntityLocomotionDash
 
+const STATE_ID: StringName = &"st_entity_locomotion_dash"
+
 #region Signals
 
 #endregion
@@ -63,13 +65,16 @@ func physics_update(delta: float) -> void:
 	
 	object.velocity = dash
 
-func enter(_previousStateId: StringName, _data: Dictionary = {}) -> void:
-	completed = false
+func enter(previousStateId: StringName, data: Dictionary = {}) -> void:
+	super.enter(previousStateId, data)
 	dashDirection = object.direction
 	dashTimer.start()
 #endregion
 
 #region Interface
+func get_state_id() -> StringName:
+	return STATE_ID
+
 ## An interruptability flag interface override
 func is_interruptible() -> bool:
 	return false

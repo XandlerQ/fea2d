@@ -1,6 +1,8 @@
 extends StEntityLocomotionBase
 class_name StEntityLocomotionSprint
 
+const STATE_ID: StringName = &"st_entity_locomotion_sprint"
+
 #region Signals
 
 #endregion
@@ -24,6 +26,9 @@ class_name StEntityLocomotionSprint
 #endregion
 
 #region Interface
+func get_state_id() -> StringName:
+	return STATE_ID
+
 func physics_update(delta: float) -> void:
 	# Accelerate in the desired direction
 	object.velocity = _accelerate(object.velocity, acceleration, friction, object.direction, targetMagnitude, delta)

@@ -6,8 +6,6 @@ extends Node
 ## weapon rotaiton.
 class_name CWeaponMovementRotation
 
-const STATE_ATTACK: StringName = &"attack"
-
 #region Signals
 
 #endregion
@@ -119,7 +117,7 @@ func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCol
 	if not result or not result.resolved or not fsmM:
 		return
 	# Make sure that we are in the state that can be affected by a collision
-	if fsmM.get_state_id() != STATE_ATTACK:
+	if fsmM.get_state_id() != StWeaponMovementAttack.STATE_ID:
 		return
 
 	var attackState: StWeaponMovementAttack = fsmM.state as StWeaponMovementAttack

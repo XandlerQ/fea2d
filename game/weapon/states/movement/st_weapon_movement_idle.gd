@@ -1,6 +1,8 @@
 extends StWeaponMovementBase
 class_name StWeaponMovementIdle
 
+const STATE_ID: StringName = &"st_weapon_movement_idle"
+
 #region Signals
 
 #endregion
@@ -35,6 +37,9 @@ func _ready() -> void:
 #endregion
 
 #region Interface
+func get_state_id() -> StringName:
+	return STATE_ID
+
 func physics_update(delta: float) -> void:
 	# Update the position
 	# Align the handle with the hand + the artificial visual drag

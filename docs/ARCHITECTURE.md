@@ -110,10 +110,10 @@ after which the component copies it to the `CharacterBody2D` and calls
 
 Implemented player locomotion states:
 
-- `idle`: decelerates using friction.
-- `walk`: accelerates toward walking speed.
-- `sprint`: accelerates toward a higher speed.
-- `dash`: applies a curve-shaped, temporarily non-interruptible velocity burst.
+- `st_entity_locomotion_idle` decelerates using friction.
+- `st_entity_locomotion_walk` accelerates toward walking speed.
+- `st_entity_locomotion_sprint` accelerates toward a higher speed.
+- `st_entity_locomotion_dash` applies a curve-shaped, temporarily non-interruptible velocity burst.
 
 The component remembers the last non-zero movement direction for facing while
 the player is stationary.
@@ -137,8 +137,8 @@ optional global look target.
 
 The player uses two manually driven states:
 
-- `target_thf`: smoothly faces the last movement direction.
-- `look_at_thf`: smoothly faces the mouse while attacking.
+- `st_rotation_target_thf` smoothly faces the last movement direction.
+- `st_rotation_lookat_thf` smoothly faces the mouse while attacking.
 
 THF means turn half-life: the configured duration is the time required to
 halve the remaining angular error. This produces frame-rate-independent
@@ -146,6 +146,24 @@ exponential smoothing.
 
 Additional generic rotation states exist under `core/motion`, including direct,
 spring, and velocity-aligned rotation, but are not used by the current player.
+
+## Entity behavior
+
+`CEntityBehavior` is available for scene composition and is not yet wired into
+a scene. It ticks a scene-owned, manually driven `BehaviorFSM` and forwards the
+active behavior's movement direction, facing targets, and optional state
+requests to `CEntityLocomotion` and `CEntityRotation`.
+
+`StEntityBehaviorBase` validates its exported `object` reference and the five
+locomotion and rotation intent fields at startup. `StEntityBehaviorIdle` sets
+its intent on entry. It requests `st_entity_locomotion_idle` for braking and
+`st_rotation_target_thf` with the entity's current facing.
+
+`StEntityBehaviorWander` samples destinations in a square around an exported
+global center. The radius is the square's half-width. It requests walking and
+movement-facing rotation until it is within the exported arrival distance,
+then requests locomotion idle for the exported wait time using a one-shot
+physics timer.
 
 ## State machines
 
@@ -155,7 +173,7 @@ spring, and velocity-aligned rotation, but are not used by the current player.
 - Entry and exit callbacks
 - Completion and interruptibility
 - A `finished` transition signal
-- A stable `StringName stateId`
+- A `get_state_id()` method returning a stable `StringName`
 
 `FSM` contains the implementation. It registers state descendants by ID,
 validates IDs and the initial state, performs transitions, and emits the new
@@ -167,8 +185,12 @@ It supports two execution styles:
 - Manual: another component calls `handle_input()`, `update()`, and
   `physics_update()` at the desired point in its own update order.
 
-Node names are not transition identifiers. Live state IDs are declared in the
-player and weapon scenes and use lowercase `snake_case`.
+Each concrete state script declares a `STATE_ID` constant, such as
+`st_entity_locomotion_idle`. The FSM reads it through the state's
+`get_state_id()` method and checks for missing or duplicate IDs at runtime.
+Controllers reference the same constant when requesting a transition.
+Older scenes can still load with their serialized `stateId` entries, which
+Godot ignores.
 
 ## Weapon scene
 
@@ -198,11 +220,11 @@ velocity, rotation, angular velocity, target point, and return status.
 
 Its states are:
 
-- `idle`: keeps the handle at the wielder's hand and adds small visual drag.
-- `attack`: applies curve-shaped force toward a limited target point and
+- `st_weapon_movement_idle` keeps the handle at the wielder's hand and adds small visual drag.
+- `st_weapon_movement_attack` applies curve-shaped force toward a limited target point and
   curve-shaped torque toward the target rotation. Linear and angular damping,
   wielder-motion inheritance, and reach limiting remain part of the simulation.
-- `return`: springs the displaced weapon back to the hand before idle resumes.
+- `st_weapon_movement_return` springs the displaced weapon back to the hand before idle resumes.
 
 ### Attack movement control
 
@@ -261,7 +283,7 @@ component waits for `Weapon.ready` before reading the weapon's scene-owned
 handle. Its physics processing remains disabled through an initialization flag
 until this setup is complete.
 
-The hitbox is monitored only while the movement state ID is `attack`.
+The hitbox is monitored only while the movement state ID is `st_weapon_movement_attack`.
 
 ## Combat event flow
 
@@ -407,7 +429,7 @@ Fixed internal scene nodes are accessed through unique names. Replaceable,
 cross-component, and cross-scene collaborators remain exported.
 
 Reusable configured nodes implement editor warnings for missing references,
-resources, collision shapes, state IDs, and other structural requirements.
+resources, collision shapes, and other structural requirements.
 These scripts use `@tool`, with gameplay lifecycle methods guarded by
 `Engine.is_editor_hint()` so editor validation does not run the simulation.
 

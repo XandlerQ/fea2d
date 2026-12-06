@@ -177,42 +177,29 @@ specific lifecycle event that establishes the dependency.
 
 ### Stable state IDs
 
-Every concrete state instance must have a non-empty `stateId`:
+Each concrete state script declares a `STATE_ID` constant and returns it from
+`get_state_id()`. Use the script's filename stem as a lowercase `snake_case`
+`StringName` with the `st_` prefix and state type.
 
 ```gdscript
-@export var stateId: StringName = &""
+const STATE_ID: StringName = &"st_entity_locomotion_idle"
+
+func get_state_id() -> StringName:
+	return STATE_ID
 ```
 
-Use lowercase `snake_case` identifiers:
-
-```text
-idle
-walk
-sprint
-dash
-target_thf
-look_at_thf
-attack
-return
-```
-
-State IDs are behavior-facing identifiers. Node names are editor-facing labels.
-The two may match, but transition logic must never depend on the node name.
-
-Use `StringName` constants at call sites:
+Reference the target state's constant in transition code.
 
 ```gdscript
-const STATE_IDLE: StringName = &"idle"
-const STATE_DASH: StringName = &"dash"
-
-locomotion.request_state_change(STATE_DASH)
+locomotion.request_state_change(StEntityLocomotionDash.STATE_ID)
 ```
 
 Never transition using paths or display names such as `"Dash"`.
 
 ### State-machine registration
 
-`FSM` registers states by `stateId`. It rejects empty IDs and duplicate IDs.
+`FSM` calls `get_state_id()` on each state node during runtime registration.
+It rejects empty IDs and duplicate IDs.
 The exported `initialState` remains a direct state reference because selecting
 the initial behavior is intentional scene configuration rather than internal
 plumbing.
@@ -220,7 +207,7 @@ plumbing.
 State transitions accept IDs:
 
 ```gdscript
-stateMachine.change_state(stateMachine.state, &"attack")
+stateMachine.change_state(stateMachine.state, StWeaponMovementAttack.STATE_ID)
 ```
 
 Query IDs with:
@@ -228,7 +215,7 @@ Query IDs with:
 ```gdscript
 stateMachine.get_state_id()
 stateMachine.get_previous_state_id()
-stateMachine.has_state(&"attack")
+stateMachine.has_state(StWeaponMovementAttack.STATE_ID)
 ```
 
 ### Automatic and manual execution
@@ -245,6 +232,10 @@ Use manual execution when a component needs precise ordering, such as updating
 state velocity before transferring it to a physics body.
 
 ### Interruptibility
+
+When overriding `enter()` or `exit()`, call `super.enter(previousStateId, data)`
+or `super.exit()` respectively. The base `State` clears `completed` on entry
+and sets it on exit.
 
 Requests must respect the current state's interruptibility:
 
@@ -401,7 +392,7 @@ is performed:
 - Classes use `PascalCase`: `CEntityLocomotion`, `WeaponStats`.
 - Methods and existing fields use `snake_case` and the project's current
   `camelCase` field convention respectively.
-- State IDs use lowercase `snake_case` `StringName` values.
+- State IDs use lowercase `snake_case` `StringName` values with an `st_` prefix.
 - Component scripts use the `c_` prefix.
 - State scripts use the `st_` prefix.
 - Private helpers begin with `_`.

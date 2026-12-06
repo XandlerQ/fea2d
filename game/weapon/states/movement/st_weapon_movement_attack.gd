@@ -1,6 +1,8 @@
 extends StWeaponMovementBase
 class_name StWeaponMovementAttack
 
+const STATE_ID: StringName = &"st_weapon_movement_attack"
+
 #region Signals
 
 #endregion
@@ -346,7 +348,8 @@ func physics_update(delta: float) -> void:
 	# print(attackVel.length())
 	# print("+++++++++++")
 
-func enter(_previousStateId: StringName, _data: Dictionary = {}) -> void:
+func enter(previousStateId: StringName, data: Dictionary = {}) -> void:
+	super.enter(previousStateId, data)
 	object.returned = false
 	attackVel = Vector2.ZERO
 	targetVel = Vector2.ZERO
@@ -356,6 +359,9 @@ func enter(_previousStateId: StringName, _data: Dictionary = {}) -> void:
 #endregion
 
 #region Interface
+func get_state_id() -> StringName:
+	return STATE_ID
+
 ## Returns the world-space center of the attack target circle.
 func get_target_center() -> Vector2:
 	return object.weapon.lcRef.entity.global_position

@@ -1,6 +1,8 @@
 extends StRotationBase
 class_name StRotationDirect
 
+const STATE_ID: StringName = &"st_rotation_direct"
+
 #region Signals
 
 #endregion
@@ -25,6 +27,9 @@ func _ready() -> void:
 #endregion
 
 #region Interface
+func get_state_id() -> StringName:
+	return STATE_ID
+
 func physics_update(delta: float) -> void:
 	prevRotation = object.rotation
 	object.rotation = object.targetRotation

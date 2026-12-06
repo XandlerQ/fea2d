@@ -8,13 +8,6 @@ class_name State
 signal finished(oldState: State, targetStateId: StringName, data: Dictionary)
 #endregion
 
-#region Exports
-## Stable identifier used by state machines and transition callers.
-## Unlike the node name, this can remain unchanged when reorganizing a scene.
-@export var stateId: StringName = &""
-
-#endregion
-
 #region State
 ## State completion flag, used for non-interruptible states to define completion
 var completed: bool = false
@@ -26,6 +19,10 @@ var completed: bool = false
 #endregion
 
 #region Interface
+## Concrete state scripts override this with their stable transition ID
+func get_state_id() -> StringName:
+	return &""
+
 ## Called by the state machine when receiving unhandled input events.
 func handle_input(_event: InputEvent) -> void:
 	pass

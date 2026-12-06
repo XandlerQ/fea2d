@@ -2,10 +2,6 @@
 extends Node
 class_name CPlayerWeaponController
 
-const STATE_IDLE: StringName = &"idle"
-const STATE_RETURN: StringName = &"return"
-const STATE_ATTACK: StringName = &"attack"
-
 #region Signals
 
 #endregion
@@ -57,15 +53,15 @@ func _physics_process(_delta: float) -> void:
 
 	if not attackInput:
 		if not weapon.wmrc.returned:
-			weapon.wmrc.request_movement_state_change(STATE_RETURN)
+			weapon.wmrc.request_movement_state_change(StWeaponMovementReturn.STATE_ID)
 			# print("Return")
 		else:
-			weapon.wmrc.request_movement_state_change(STATE_IDLE)
+			weapon.wmrc.request_movement_state_change(StWeaponMovementIdle.STATE_ID)
 			# print("Idle")
 	else:
 		# Pass the device-independent unit-circle target to the weapon.
 		weapon.wmrc.target_unit_position(unitTarget)
-		weapon.wmrc.request_movement_state_change(STATE_ATTACK)
+		weapon.wmrc.request_movement_state_change(StWeaponMovementAttack.STATE_ID)
 		# print("Attack")
 	
 

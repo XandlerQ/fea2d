@@ -166,7 +166,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 #region Private
 func _on_movement_state_changed(stateId: StringName) -> void:
-	hitbox.set_detection_enabled(stateId == CWeaponMovementRotation.STATE_ATTACK)
+	hitbox.set_detection_enabled(stateId == StWeaponMovementAttack.STATE_ID)
 
 func _handle_collision_hit_physics(collisionInfo: CollisionInfo2D) -> PhysicsCollisionResult2D:
 	var result: PhysicsCollisionResult2D = PhysicsCollisionResult2D.new()

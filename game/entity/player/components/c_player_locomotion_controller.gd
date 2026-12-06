@@ -6,11 +6,6 @@ extends Node
 # Controls the Player locomotion direction.
 class_name CPlayerLocomotionController
 
-const STATE_IDLE: StringName = &"idle"
-const STATE_WALK: StringName = &"walk"
-const STATE_SPRINT: StringName = &"sprint"
-const STATE_DASH: StringName = &"dash"
-
 #region Signals
 
 #endregion
@@ -52,19 +47,19 @@ func _physics_process(_delta: float) -> void:
 		cel.direction = inDir
 	else:
 		cel.direction = Vector2.ZERO
-		cel.request_state_change(STATE_IDLE)
+		cel.request_state_change(StEntityLocomotionIdle.STATE_ID)
 		return
 
 	# Handle dash
 	if pli.get_dash_just_pressed():
-		cel.request_state_change(STATE_DASH)
+		cel.request_state_change(StEntityLocomotionDash.STATE_ID)
 		return
 	# If sprint key is held
 	if pli.get_sprint_pressed():
-		cel.request_state_change(STATE_SPRINT)
+		cel.request_state_change(StEntityLocomotionSprint.STATE_ID)
 		return
 	# Walk
-	cel.request_state_change(STATE_WALK)
+	cel.request_state_change(StEntityLocomotionWalk.STATE_ID)
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []

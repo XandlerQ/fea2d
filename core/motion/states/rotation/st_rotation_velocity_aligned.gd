@@ -1,6 +1,8 @@
 extends StRotationBase
 class_name StRotationVelocityAligned
 
+const STATE_ID: StringName = &"st_rotation_velocity_aligned"
+
 #region Signals
 
 #endregion
@@ -24,6 +26,9 @@ func _ready() -> void:
 #endregion
 
 #region Interface
+func get_state_id() -> StringName:
+	return STATE_ID
+
 func physics_update(_delta: float) -> void:
 	# Do nothing if velocity is close to zero
 	if object.velocity.length_squared() < 1e-10:

@@ -6,9 +6,6 @@ extends Node
 # Controls the Player rotation.
 class_name CPlayerRotationController
 
-const STATE_TARGET: StringName = &"target_thf"
-const STATE_LOOK_AT: StringName = &"look_at_thf"
-
 #region Signals
 
 #endregion
@@ -55,10 +52,10 @@ func _physics_process(_delta: float) -> void:
 
 	if attackInput and unitTarget.length_squared() > 1e-6:
 		cer.globTarget = cer.entity.global_position + unitTarget
-		cer.request_state_change(STATE_LOOK_AT)
+		cer.request_state_change(StRotationLookatTHF.STATE_ID)
 	elif not attackInput:
 		cer.targetRotation = cel._lnzDirection.angle()
-		cer.request_state_change(STATE_TARGET)
+		cer.request_state_change(StRotationTargetTHF.STATE_ID)
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []

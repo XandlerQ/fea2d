@@ -1,6 +1,8 @@
 extends StWeaponMovementBase
 class_name StWeaponMovementReturn
 
+const STATE_ID: StringName = &"st_weapon_movement_return"
+
 #region Signals
 
 #endregion
@@ -92,7 +94,8 @@ func physics_update(delta: float) -> void:
 	# Handle the rotation
 	_perform_rotation_target_spring_wielder(delta, kAng, drAng, wielderAngInh)
 
-func enter(_previousStateId: StringName, _data: Dictionary = {}) -> void:
+func enter(previousStateId: StringName, data: Dictionary = {}) -> void:
+	super.enter(previousStateId, data)
 	object.returned = false
 	initialReturnD = object.weapon.hand.global_position - object.get_handle_offset() - object.wPosition
 	returnD = initialReturnD
@@ -106,6 +109,9 @@ func enter(_previousStateId: StringName, _data: Dictionary = {}) -> void:
 #endregion
 
 #region Interface
+func get_state_id() -> StringName:
+	return STATE_ID
+
 
 #endregion
 

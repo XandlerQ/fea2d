@@ -2,6 +2,8 @@ extends StRotationBase
 ## Spring-based rotation towards the object.targetRotation.
 class_name StRotationTargetSpring
 
+const STATE_ID: StringName = &"st_rotation_target_spring"
+
 #region Signals
 
 #endregion
@@ -30,6 +32,9 @@ func _ready() -> void:
 #endregion
 
 #region Interface
+func get_state_id() -> StringName:
+	return STATE_ID
+
 func physics_update(delta: float) -> void:
 	# Shortest signed angular distance to the target
 	var d: float = wrapf(object.targetRotation - object.rotation, -PI, PI)

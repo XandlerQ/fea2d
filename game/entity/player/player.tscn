@@ -58,33 +58,29 @@ rcRef = NodePath("../CEntityRotation")
 [node name="LocomotionFSM" type="Node" parent="CEntityLocomotion" unique_id=270915036 node_paths=PackedStringArray("initialState")]
 unique_name_in_owner = true
 script = ExtResource("14_w5y05")
-initialState = NodePath("Idle")
+initialState = NodePath("StEntityLocomotionIdle")
 manuallyDriven = true
 metadata/_custom_type_script = "uid://cv3heybity6mq"
 
-[node name="Idle" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=977794275 node_paths=PackedStringArray("object")]
+[node name="StEntityLocomotionIdle" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=977794275 node_paths=PackedStringArray("object")]
 script = ExtResource("8_vqr5b")
 object = NodePath("../..")
-stateId = &"idle"
 
-[node name="Walk" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=2103482589 node_paths=PackedStringArray("object")]
+[node name="StEntityLocomotionWalk" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=2103482589 node_paths=PackedStringArray("object")]
 script = ExtResource("9_w5y05")
 object = NodePath("../..")
-stateId = &"walk"
 
-[node name="Sprint" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=146371784 node_paths=PackedStringArray("object")]
+[node name="StEntityLocomotionSprint" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=146371784 node_paths=PackedStringArray("object")]
 script = ExtResource("10_jw7m7")
 object = NodePath("../..")
-stateId = &"sprint"
 metadata/_custom_type_script = "uid://sskl87pb5gph"
 
-[node name="Dash" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=423293654 node_paths=PackedStringArray("object")]
+[node name="StEntityLocomotionDash" type="Node" parent="CEntityLocomotion/LocomotionFSM" unique_id=423293654 node_paths=PackedStringArray("object")]
 script = ExtResource("11_cawmy")
 dashDuration = 0.11
 dashMagnitude = 360.0
 dashSpeedCurve = SubResource("Curve_2dd1r")
 object = NodePath("../..")
-stateId = &"dash"
 metadata/_custom_type_script = "uid://p7errmqm5yxd"
 
 [node name="CPlayerRotationController" type="Node" parent="." unique_id=390695162 node_paths=PackedStringArray("cer", "cel", "cpai")]
@@ -101,20 +97,18 @@ entity = NodePath("..")
 [node name="RotationFSM" type="Node" parent="CEntityRotation" unique_id=2046175047 node_paths=PackedStringArray("initialState")]
 unique_name_in_owner = true
 script = ExtResource("14_w5y05")
-initialState = NodePath("TargetTHF")
+initialState = NodePath("StRotationTargetTHF")
 manuallyDriven = true
 metadata/_custom_type_script = "uid://cv3heybity6mq"
 
-[node name="TargetTHF" type="Node" parent="CEntityRotation/RotationFSM" unique_id=1042209441 node_paths=PackedStringArray("object")]
+[node name="StRotationTargetTHF" type="Node" parent="CEntityRotation/RotationFSM" unique_id=1042209441 node_paths=PackedStringArray("object")]
 script = ExtResource("15_njf2w")
 object = NodePath("../..")
-stateId = &"target_thf"
 metadata/_custom_type_script = "uid://pnbiunwg4ym1"
 
-[node name="LookatTHF" type="Node" parent="CEntityRotation/RotationFSM" unique_id=794199346 node_paths=PackedStringArray("object")]
+[node name="StRotationLookatTHF" type="Node" parent="CEntityRotation/RotationFSM" unique_id=794199346 node_paths=PackedStringArray("object")]
 script = ExtResource("16_jqx0h")
 object = NodePath("../..")
-stateId = &"look_at_thf"
 metadata/_custom_type_script = "uid://wjpiv3authl6"
 
 [node name="Hand" type="Node2D" parent="." unique_id=930788975]

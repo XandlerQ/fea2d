@@ -2,6 +2,8 @@ extends StRotationBase
 ## Turn halflife rotation towards the object.targetRotation.
 class_name StRotationTargetTHF
 
+const STATE_ID: StringName = &"st_rotation_target_thf"
+
 #region Signals
 
 #endregion
@@ -22,6 +24,9 @@ func _ready() -> void:
 #endregion
 
 #region Interface
+func get_state_id() -> StringName:
+	return STATE_ID
+
 func physics_update(delta: float) -> void:
 	var angle: float = _thf_target_angle_align(object.rotation, object.targetRotation, thf, delta)
 
