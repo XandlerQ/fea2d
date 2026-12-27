@@ -101,11 +101,37 @@ Input
 This separation allows future AI controllers to drive the same locomotion,
 rotation, and weapon components without emulating player input.
 
+## Entity forces and impulses
+
+`Entity` exposes the physical properties and fills collision data through
+`fill_collision_physics_info()`. Its `_ready()` asserts that both movement
+components have been registered. `Entity` sends forces, impulses and collision
+results directly to each component. `CEntityLocomotion` handles linear motion
+and positional corrections. `CEntityRotation` handles torque and angular motion.
+Each component tracks the physics tick independently for its own buffer.
+
+`Entity.apply_force(force, pos)` and `apply_impulse(impulse, pos)`
+take a world-space offset from the entity origin. The offset defaults to zero.
+The lever arm is measured from the transformed center of mass. Use
+`apply_central_force(force)` and `apply_central_impulse(impulse)` to act through
+the center of mass without adding torque or angular impulse.
+
+Impulses change component velocities immediately. Active movement and rotation
+states can overwrite these velocities on their next update. Forces and torques
+accumulate locally during a physics tick. On the next tick, locomotion calls
+`integrate_forces(delta)` and rotation calls `integrate_torque(delta)` after
+their respective state updates. Each consumes its contribution once. Rotation
+also adds the angle produced by the new angular velocity increment, since the
+state has already computed the base angle. Reapply a sustained force each tick.
+
 ## Entity locomotion
+
+`Entity._ready()` sets `MOTION_MODE_FLOATING` for top-down movement so
+`move_and_slide()` treats all contacts as walls.
 
 `CEntityLocomotion` owns an entity's simulated linear velocity and intended
 movement direction. Its manually driven state machine updates the velocity,
-after which the component copies it to the `CharacterBody2D` and calls
+then the component integrates forces, copies velocity to the `CharacterBody2D` and calls
 `move_and_slide()`.
 
 Implemented player locomotion states:
@@ -120,20 +146,25 @@ the player is stationary.
 
 ### Entity collision modes
 
-The locomotion component supports four response modes:
+For rigid and static bodies, the locomotion component uses its selected mode:
 
 - `MoveAndSlide`: use only Godot's normal kinematic response.
 - `Force`: push contacted rigid bodies using an applied force.
 - `PhysicsTarget`: run the custom impulse solver for the target only.
 - `FullPhysics`: apply the custom result to both participants.
 
-Entity-to-entity contacts reported by `move_and_slide()` use the two-sided
-`FullPhysics` response in all modes except `MoveAndSlide`. If either entity uses
-`MoveAndSlide`, the pair uses Godot's kinematic response only. Locomotion
-components share a pair cache that resets each physics tick. The first contact
-in a pair that produces an impulse or positional correction applies the result
-to both entities. The response is immediate, so which entity moves first can
-affect movement within that tick.
+Entity pairs use both participants' modes, regardless of which reports the contact.
+If either selects `Force`, both receive equal and opposite forces at the
+contact point, even when the other selects `MoveAndSlide`. The force magnitude
+is the closing speed at the contact point, including both angular velocities,
+times the geometric mean of the two `pushForceCoeff` values, capped by the
+lower `maxPushForce`. Both entities integrate the push on the next physics tick.
+
+Two `FullPhysics` entities receive an immediate two-sided impulse response and
+positional correction as needed. All other combinations use Godot's kinematic
+response only, including `PhysicsTarget` paired with `FullPhysics` or itself.
+Locomotion components share a per-tick pair cache. The first contact producing
+a nonzero force, impulse or positional correction resolves the pair for that tick.
 
 ## Entity rotation
 
@@ -337,7 +368,7 @@ damage, and reports health changes, applied damage, and depletion. The current
 - `CollisionInfo2D`: colliders, shapes, contact point, normal, and depth.
 - `PhysicsCollisionInfo2D`: adds mass, inertia, velocities, restitution, and
   friction for both sides.
-- `PhysicsCollisionHandling2D`: stateless impulse and position-correction math.
+- `PhysicsCollisionHandling2D`: stateless push force, impulse and position-correction calculations.
 - `PhysicsCollisionResult2D`: impulses, velocity changes, separation state,
   and positional corrections.
 - `TunnellingDetection2D`: ray and swept-shape continuous collision queries.

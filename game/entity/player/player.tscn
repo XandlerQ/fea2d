@@ -52,6 +52,7 @@ cel = NodePath("../CEntityLocomotion")
 
 [node name="CEntityLocomotion" type="Node" parent="." unique_id=11193938 node_paths=PackedStringArray("entity", "rcRef")]
 script = ExtResource("5_ih27x")
+pushForceCoeff = 10.0
 entity = NodePath("..")
 rcRef = NodePath("../CEntityRotation")
 

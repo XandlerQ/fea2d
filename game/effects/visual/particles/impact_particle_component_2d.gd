@@ -65,8 +65,6 @@ func _on_hurtbox_impact_received(impactContext: ImpactContext2D) -> void:
 	var relVel: Vector2 = impactContext.cpVelS - impactContext.cpVelT
 	var intensity: float = clampf(relVel.length() / 450., 0., 1.)
 
-	print(intensity)
-
 	# Compute the resulting direction: depending on the intensity either along the relative speed
 	# or normal
 	var relVelMagn: float = relVel.length()

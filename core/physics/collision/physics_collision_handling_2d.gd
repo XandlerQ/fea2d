@@ -23,6 +23,34 @@ const CORRECTION_RATIO: float = 1.
 #endregion
 
 #region Interface
+## Computes the force applied to the target along the contact normal
+static func compute_push_force(
+	collisionInfo: PhysicsCollisionInfo2D,
+	forceCoeff: float,
+	maxForce: float,
+	oneSided: bool = false
+) -> Vector2:
+	var pushDir: Vector2 = -collisionInfo.normal.normalized()
+	var cpVelS: Vector2 = collisionInfo.sourceVelocity
+
+	# A one-sided push requires the source to move into the target
+	if oneSided:
+		if cpVelS.dot(pushDir) <= 0.:
+			return Vector2.ZERO
+	else:
+		# For a two-sided push take the rotation of both objects into account
+		var rS: Vector2 = collisionInfo.globalPosition - collisionInfo.sourceCoM
+		cpVelS += _angular_velocity_at_rel_point(collisionInfo.sourceAngularVelocity, rS)
+
+	var rT: Vector2 = collisionInfo.globalPosition - collisionInfo.targetCoM
+	var cpVelT: Vector2 = collisionInfo.targetVelocity
+	cpVelT += _angular_velocity_at_rel_point(collisionInfo.targetAngularVelocity, rT)
+
+	# Limit the pushing force based on the closing speed at the collision point
+	var closingSpeed: float = maxf((cpVelS - cpVelT).dot(pushDir), 0.)
+	var forceMagn: float = minf(closingSpeed * maxf(forceCoeff, 0.), maxf(maxForce, 0.))
+	return forceMagn * pushDir
+
 ## Resolves a physical collision without modifying colliding objects.
 static func process_collision(collisionInfo: PhysicsCollisionInfo2D) -> PhysicsCollisionResult2D:
 	var result: PhysicsCollisionResult2D = PhysicsCollisionResult2D.new(collisionInfo)

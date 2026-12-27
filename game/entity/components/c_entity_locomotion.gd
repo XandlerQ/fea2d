@@ -24,7 +24,7 @@ enum CollisionMethod {
 	## both the entity and the other object
 	FullPhysics
 }
-## Selected response for props, or MoveAndSlide to opt out of all custom responses
+## For entity pairs Force takes priority and FullPhysics requires both entities
 @export var collisionMethod: CollisionMethod = CollisionMethod.Force
 
 ## Whether to copy the resolved velocity after move_and_slide
@@ -32,7 +32,7 @@ enum CollisionMethod {
 @export var copyMnsVelBack: bool = false
 
 ## Force per closing speed
-@export var pushForceCoeff: float = 10.
+@export var pushForceCoeff: float = 20.
 ## Maximum pushing force that can be applied
 @export var maxPushForce: float = 50000.
 
@@ -49,6 +49,13 @@ enum CollisionMethod {
 ## Entity pairs resolved during the current physics tick, shared by all locomotion components
 static var _resolvedEntityPairFrame: int = -1
 static var _resolvedEntityPairs: Dictionary = {}
+
+## Last physics tick in which pending force was transferred for integration
+var _forceFrame: int = -1
+## Sum of forces applied this tick, ready for locomotion on the next tick
+var _pendingForce: Vector2 = Vector2.ZERO
+## Previous tick net force, cleared after updating linear velocity
+var _accumulatedForce: Vector2 = Vector2.ZERO
 
 ## Current velocity.
 var velocity: Vector2 = Vector2.ZERO
@@ -91,6 +98,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	fsm.physics_update(delta)
+	integrate_forces(delta)
 	var hasCollision: bool = _control_object()
 	
 	if not hasCollision:
@@ -104,6 +112,41 @@ func _physics_process(delta: float) -> void:
 #endregion
 
 #region Interface
+## Applies a force through the center of mass for one physics tick
+func apply_central_force(force: Vector2) -> void:
+	_update_force_frame()
+	_pendingForce += force
+
+## Applies an instantaneous impulse through the center of mass
+func apply_central_impulse(impulse: Vector2) -> void:
+	velocity += impulse * maxf(entity.invMass, 0.)
+	entity.velocity = velocity
+
+## Integrates the previous tick's force after the locomotion state updates
+func integrate_forces(delta: float) -> void:
+	_update_force_frame()
+	velocity += _accumulatedForce * maxf(entity.invMass, 0.) * delta
+	_accumulatedForce = Vector2.ZERO
+
+## Applies positional correction and the linear velocity change from the collision solver
+func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCollisionInfo2D.Side = PhysicsCollisionInfo2D.Side.TARGET) -> void:
+	if not result or not result.resolved:
+		return
+
+	if side == PhysicsCollisionInfo2D.Side.SOURCE:
+		entity.global_position += result.posCorrS
+
+		if not result.separating:
+			velocity += result.dVelS
+
+	else:
+		entity.global_position += result.posCorrT
+
+		if not result.separating:
+			velocity += result.dVelT
+
+	entity.velocity = velocity
+
 func request_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
 	if not fsm or not fsm.state:
 		return
@@ -122,14 +165,20 @@ func _get_configuration_warnings() -> PackedStringArray:
 #endregion
 
 #region Private
+func _update_force_frame() -> void:
+	var frame: int = Engine.get_physics_frames()
+	if frame == _forceFrame:
+		return
+
+	_forceFrame = frame
+	_accumulatedForce = _pendingForce
+	_pendingForce = Vector2.ZERO
+
 func _control_object() -> bool:
 	entity.velocity = velocity
 	return entity.move_and_slide()
 
 func _handle_collisions() -> void:
-	if collisionMethod == CollisionMethod.MoveAndSlide:
-		return
-
 	var handledIds: Dictionary = {}
 
 	for i in range(entity.get_slide_collision_count()):
@@ -141,6 +190,9 @@ func _handle_collisions() -> void:
 
 		# Entity pairs are deduplicated after a usable response is found
 		if target is not Entity:
+			if collisionMethod == CollisionMethod.MoveAndSlide:
+				continue
+
 			var targetId: int = target.get_instance_id()
 			if handledIds.has(targetId):
 				continue
@@ -168,11 +220,15 @@ func _handle_collisions() -> void:
 
 func _process_physics_collision(phCollision: PhysicsCollisionInfo2D) -> bool:
 	if phCollision.target is Entity:
-		if collisionMethod == CollisionMethod.MoveAndSlide or not is_instance_valid(phCollision.target.lcRef):
-			return false
-		if phCollision.target.lcRef.collisionMethod == CollisionMethod.MoveAndSlide:
+		# Either entity can request a push, even if the other uses MoveAndSlide
+		var other: Entity = phCollision.target as Entity
+		var otherMethod: CollisionMethod = other.lcRef.collisionMethod
+		var useForce: bool = collisionMethod == CollisionMethod.Force or otherMethod == CollisionMethod.Force
+		var useImpulse: bool = collisionMethod == CollisionMethod.FullPhysics and otherMethod == CollisionMethod.FullPhysics
+		if not useForce and not useImpulse:
 			return false
 
+		# Both entities can report the same contact during a physics tick
 		var frame: int = Engine.get_physics_frames()
 		if _resolvedEntityPairFrame != frame:
 			_resolvedEntityPairFrame = frame
@@ -184,14 +240,28 @@ func _process_physics_collision(phCollision: PhysicsCollisionInfo2D) -> bool:
 		if _resolvedEntityPairs.has(pairKey):
 			return false
 
-		var result: PhysicsCollisionResult2D = PhysicsCollisionHandling2D.process_collision(phCollision)
-		if not result.resolved:
-			return false
-		if result.separating and result.posCorrS == Vector2.ZERO and result.posCorrT == Vector2.ZERO:
-			return false
+		if useForce:
+			# Use the geometric mean of the coefficients and the lower force limit
+			var coeff: float = sqrt(maxf(pushForceCoeff, 0.) * maxf(other.lcRef.pushForceCoeff, 0.))
+			var maxForce: float = minf(maxPushForce, other.lcRef.maxPushForce)
+			var force: Vector2 = PhysicsCollisionHandling2D.compute_push_force(phCollision, coeff, maxForce)
+			if force == Vector2.ZERO:
+				return false
 
-		entity.apply_collision_response(result, PhysicsCollisionInfo2D.Side.SOURCE)
-		phCollision.target.apply_collision_response(result, PhysicsCollisionInfo2D.Side.TARGET)
+			# Apply equal and opposite forces at the same collision point
+			entity.apply_force(-force, phCollision.globalPosition - entity.global_position)
+			other.apply_force(force, phCollision.globalPosition - other.global_position)
+		else:
+			var result: PhysicsCollisionResult2D = PhysicsCollisionHandling2D.process_collision(phCollision)
+			if not result.resolved:
+				return false
+			if result.separating and result.posCorrS == Vector2.ZERO and result.posCorrT == Vector2.ZERO:
+				return false
+
+			entity.apply_collision_response(result, PhysicsCollisionInfo2D.Side.SOURCE)
+			other.apply_collision_response(result, PhysicsCollisionInfo2D.Side.TARGET)
+
+		# Only mark the pair after a contact produces a response
 		_resolvedEntityPairs[pairKey] = true
 		return true
 
@@ -203,25 +273,14 @@ func _process_physics_collision(phCollision: PhysicsCollisionInfo2D) -> bool:
 		if not target or target.freeze:
 			return false
 
-		# Get the push direction
-		var pushDir: Vector2 = -phCollision.normal.normalized()
-		# Check if moving into the object
-		if phCollision.sourceVelocity.dot(pushDir) <= 0.:
+		# Only the rigid body receives the pushing force
+		var force: Vector2 = PhysicsCollisionHandling2D.compute_push_force(
+			phCollision, pushForceCoeff, maxPushForce, true
+		)
+		if force == Vector2.ZERO:
 			return false
 
-		# Compute collision point velocity of target
-		var targetR: Vector2 = phCollision.globalPosition - phCollision.targetCoM
-		var targetPVel: Vector2 = phCollision.targetVelocity
-		targetPVel += phCollision.targetAngularVelocity * Vector2(-targetR.y, targetR.x)
-
-		var nVelMagn: float = maxf((phCollision.sourceVelocity - targetPVel).dot(pushDir), 0.)
-		var fMagn: float = minf(nVelMagn * maxf(pushForceCoeff, 0.), maxf(maxPushForce, 0.))
-		
-		if fMagn <= 0.:
-			return false
-
-		# Apply force
-		target.apply_force(fMagn * pushDir, phCollision.globalPosition - target.global_position)
+		target.apply_force(force, phCollision.globalPosition - target.global_position)
 		return true
 	else:
 		# Cast to physics body
