@@ -66,24 +66,59 @@ func _accelerate(velocity: Vector2, acceleration: float, friction: float, direct
 	# Compute the magnitude limiting value
 	var limVal: float = max(vM - friction * delta, targetMagnitude)
 
-	if direction.length_squared() > 1e-10:
+	if direction.length_squared() > 1e-10 and acceleration > 1e-5:
 		# If stationary or close to stationary just accelerate in the given direction
 		if vM <= 1e-5:
 			vRes = velocity + delta * acceleration * direction
 		# Else do the computations
 		else:
+			# Decompose velocity into 2 perpendicular components:
+			# 1. Projection onto acceleration direction
+			# 2. Remaining component
+
 			vRes = velocity
+
 			# Velocity direction
-			var vDir: Vector2 = velocity / vM
+			var velDir: Vector2 = velocity / vM
+
+			# Decompose velocity
+			var velProj: Vector2 = velocity.project(direction)
+			var velProjM: float = velProj.length()
+			var velPerp: Vector2 = velocity - velProj
+			var velPerpM: float = velPerp.length()
+
+			var vDirDotDirection: float = velDir.dot(direction)
+
+
+			assert(velocity.project(Vector2(0., 1.)) == velocity.project(Vector2(0., -1.)))
+
+			# Decelerate the projected component with friction
+			# if acceleration is in the opposing direction
+
+			if vDirDotDirection < 0. and velProjM > 1e-5:
+				var velProjDir: Vector2 = velProj / velProjM
+				var velProjFrictionDelta: Vector2 = delta * friction * vDirDotDirection * velProjDir
+
+				if velProjFrictionDelta.length() > velProjM:
+					velProj = Vector2.ZERO
+				else: 
+					velProj += velProjFrictionDelta
+
+
+			# Also apply FRICTION to the perpendicular component
+			if velPerpM > 1e-5:
+				var velPerpDir: Vector2 = velPerp / velPerpM
+				var velPerpFrictionDelta: Vector2 = -delta * friction * (1. - absf(vDirDotDirection)) * velPerpDir
+
+				if velPerpFrictionDelta.length() > velPerpM:
+					velPerp = Vector2.ZERO
+				else:
+					velPerp += velPerpFrictionDelta
 			
-			var vDirDotDirection: float = vDir.dot(direction)
-			# If current velocity is opposite to desired direction
-			if vDirDotDirection < 0.:
-				# Decelerate first
-				vRes += delta * friction * vDirDotDirection * vDir
-			
-			# Accelerate in the desired direction
+			# Apply acceleration
+			vRes = velProj + velPerp
 			vRes += delta * acceleration * direction
+			
 	
 	# Limit velocity length
 	vRes = vRes.limit_length(limVal)
