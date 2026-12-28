@@ -6,13 +6,14 @@ class_name Entity
 #endregion
 
 #region Exports
+@onready var hurtbox: Hurtbox2D = get_node_or_null("Hurtbox2D") as Hurtbox2D
 ## Physics state providers, registered by the locomotion component at startup.
 var lcRef: CEntityLocomotion = null
 var rcRef: CEntityRotation = null
 ## Inverse mass
 @export var invMass: float = 1.
-## Inverse inertia
-@export var invInertia: float = 1.
+## Inverse inertia (of a uniform disk with unit mass and radius of 8px by default)
+@export var invInertia: float = 1. / 32.
 
 ## Local center of mass coordinate
 @export var com: Vector2 = Vector2.ZERO
@@ -38,6 +39,9 @@ func _ready() -> void:
 	)
 
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+
+	if hurtbox and not hurtbox.collision_impact_received_pcr2d.is_connected(_on_hurtbox_collision_impact_received_pcr2d):
+		hurtbox.collision_impact_received_pcr2d.connect(_on_hurtbox_collision_impact_received_pcr2d)
 #endregion
 
 #region Interface
@@ -87,6 +91,8 @@ func fill_collision_physics_info(info: PhysicsCollisionInfo2D, side: PhysicsColl
 #endregion
 
 #region Private
+func _on_hurtbox_collision_impact_received_pcr2d(collisionResult: PhysicsCollisionResult2D) -> void:
+	apply_collision_response(collisionResult, PhysicsCollisionInfo2D.Side.TARGET)
 
 #endregion
 #endregion

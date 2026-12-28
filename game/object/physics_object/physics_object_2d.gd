@@ -9,7 +9,7 @@ class_name PhysicsObject2D
 #endregion
 
 #region Exports
-## Scene-owned hurtbox.
+## Hurtbox reference
 @onready var hurtbox: Hurtbox2D = get_node_or_null("%Hurtbox2D") as Hurtbox2D
 #endregion
 
@@ -49,7 +49,7 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 #endregion
 
 #region Interface
-## Applies an impulse at the contact point; its offset already supplies torque.
+## Applies an impulse at the contact point, offset supplies torque
 func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCollisionInfo2D.Side = PhysicsCollisionInfo2D.Side.TARGET) -> void:
 	if not result or not result.resolved or freeze:
 		return
@@ -68,9 +68,6 @@ func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCol
 	var impulse: Vector2 = result.ImpLinS if isSource else result.ImpLinT
 	
 	apply_impulse(impulse, result.collisionInfo.globalPosition - global_position)
-	# apply_impulse(Vector2(1., 0.), result.collisionInfo.globalPosition - global_position)
-	# print("Applied impulse")
-	# print(impulse)
 
 ## Uses the the fall-back filler
 func fill_collision_physics_info(info: PhysicsCollisionInfo2D, side: PhysicsCollisionInfo2D.Side) -> bool:

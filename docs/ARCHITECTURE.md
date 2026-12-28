@@ -389,7 +389,10 @@ It can supply physics data to the custom solver and apply returned impulses.
 Positional correction is accumulated and consumed from `_integrate_forces()`
 rather than changing the rigid body's transform at an unsafe time.
 
-The object in the current level is the only implemented combat target.
+An `Entity` with a direct child named `Hurtbox2D` listens for
+`collision_impact_received_pcr2d`. Set the hurtbox's `hbOwner` to the entity
+so the weapon can query its physics properties. The entity applies the target's
+linear and angular velocity changes through locomotion and rotation.
 
 ## Visual trails
 

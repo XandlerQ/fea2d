@@ -11,18 +11,20 @@
 [ext_resource type="Script" uid="uid://cj5wd74ungyu6" path="res://game/entity/states/behavior/st_entity_behavior_wander.gd" id="5_t63g6"]
 [ext_resource type="Script" uid="uid://ycnwt40iqv50" path="res://game/entity/states/locomotion/st_entity_locomotion_walk.gd" id="6_jwkh3"]
 [ext_resource type="Script" uid="uid://pnbiunwg4ym1" path="res://core/motion/states/rotation/st_rotation_target_thf.gd" id="8_jwkh3"]
+[ext_resource type="Script" uid="uid://chqk3txiu5ojg" path="res://game/combat/components/hurtbox_2d.gd" id="11_fnshg"]
+[ext_resource type="Script" uid="uid://c7uj124jikfsg" path="res://game/effects/visual/particles/impact_particle_component_2d.gd" id="12_d7vu8"]
+[ext_resource type="PackedScene" uid="uid://c6tsb83bttl7e" path="res://game/effects/visual/particles/test_particles.tscn" id="13_dvrw5"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_2dd1r"]
-radius = 8.0
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ni3in"]
+radius = 6.0
+height = 18.0
 
 [node name="TestEntity" type="CharacterBody2D" unique_id=1589552509]
 script = ExtResource("1_h77g4")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1886094989]
-shape = SubResource("CircleShape2D_2dd1r")
-
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1354836596]
-texture = ExtResource("1_u5klk")
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_ni3in")
 
 [node name="CEntityBehavior" type="Node" parent="." unique_id=1369066948 node_paths=PackedStringArray("lcRef", "rcRef")]
 script = ExtResource("3_0tye0")
@@ -84,3 +86,21 @@ metadata/_custom_type_script = "uid://cv3heybity6mq"
 script = ExtResource("8_jwkh3")
 object = NodePath("../..")
 metadata/_custom_type_script = "uid://pnbiunwg4ym1"
+
+[node name="Hurtbox2D" type="Area2D" parent="." unique_id=1069482827 node_paths=PackedStringArray("hbOwner")]
+script = ExtResource("11_fnshg")
+hbOwner = NodePath("..")
+metadata/_custom_type_script = "uid://chqk3txiu5ojg"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox2D" unique_id=1424453768]
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_ni3in")
+
+[node name="ImpactParticleComponent2D" type="Node" parent="." unique_id=25740154 node_paths=PackedStringArray("hurtbox")]
+script = ExtResource("12_d7vu8")
+hurtbox = NodePath("../Hurtbox2D")
+particleScene = ExtResource("13_dvrw5")
+metadata/_custom_type_script = "uid://c7uj124jikfsg"
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1354836596]
+texture = ExtResource("1_u5klk")
