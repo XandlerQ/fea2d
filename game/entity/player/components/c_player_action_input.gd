@@ -46,11 +46,7 @@ func _physics_process(_delta: float) -> void:
 		unitTargettedPoint = _get_controller_aim()
 		return
 
-	var circleCenter: Vector2 = get_target_circle_center()
-	var circleRadius: float = get_target_circle_radius()
-	var mousePosition: Vector2 = get_viewport().get_mouse_position()
-
-	unitTargettedPoint = ((mousePosition - circleCenter) / maxf(circleRadius, 1e-5)).limit_length(1.)
+	unitTargettedPoint = _get_mouse_aim()
 #endregion
 
 #region Interface
@@ -90,5 +86,12 @@ func _get_configuration_warnings() -> PackedStringArray:
 #region Private
 func _get_controller_aim() -> Vector2:
 	return Input.get_vector("AimLeft", "AimRight", "AimForward", "AimBackward")
+
+func _get_mouse_aim() -> Vector2:
+	var circleCenter: Vector2 = get_target_circle_center()
+	var circleRadius: float = get_target_circle_radius()
+	var mousePosition: Vector2 = get_viewport().get_mouse_position()
+
+	return ((mousePosition - circleCenter) / maxf(circleRadius, 1e-5)).limit_length(1.)
 #endregion
 #endregion
