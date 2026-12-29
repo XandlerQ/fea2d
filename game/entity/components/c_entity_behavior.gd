@@ -73,11 +73,14 @@ func _physics_process(delta: float) -> void:
 #endregion
 
 #region Interface
-func request_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
+func request_state_change(newStateId: StringName, data: Dictionary = {}) -> bool:
 	if not fsm or not fsm.state:
-		return
+		return false
+
 	if fsm.state.is_interruptible() or fsm.state.completed:
 		fsm.change_state(fsm.state, newStateId, data)
+
+	return fsm.get_state_id() == newStateId
 
 
 func _get_configuration_warnings() -> PackedStringArray:

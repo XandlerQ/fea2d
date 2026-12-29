@@ -141,8 +141,9 @@ then the component integrates forces, copies velocity to the `CharacterBody2D` a
 Implemented player locomotion states:
 
 - `st_entity_locomotion_idle` decelerates using friction.
-- `st_entity_locomotion_walk` accelerates toward walking speed.
-- `st_entity_locomotion_sprint` accelerates toward a higher speed.
+- `st_entity_locomotion_walk` and `st_entity_locomotion_sprint` scale their respective
+  target speeds by intensity. Player intensity rises linearly from zero to full
+  speed at movement input magnitude `0.9` and stays at full speed above it.
 - `st_entity_locomotion_dash` applies a curve-shaped, temporarily non-interruptible velocity burst.
 
 The component remembers the last non-zero movement direction for facing while
@@ -206,6 +207,10 @@ then requests locomotion idle for the exported wait time using a one-shot
 physics timer.
 
 ## State machines
+
+Entity locomotion, rotation, and behavior expose `request_state_change()`.
+Each returns `true` if the requested state is active when the call returns,
+including when it was already active. A missing FSM or current state returns `false`.
 
 `core/state_machine/state.gd` defines the state interface:
 

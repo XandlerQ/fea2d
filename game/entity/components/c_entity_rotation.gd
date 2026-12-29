@@ -96,11 +96,14 @@ func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCol
 	else:
 		angularVelocity += result.dAngVelT
 
-func request_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
+func request_state_change(newStateId: StringName, data: Dictionary = {}) -> bool:
 	if not fsm or not fsm.state:
-		return
-	if fsm.state.is_interruptible() or (not fsm.state.is_interruptible() and fsm.state.completed):
+		return false
+
+	if fsm.state.is_interruptible() or fsm.state.completed:
 		fsm.change_state(fsm.state, newStateId, data)
+
+	return fsm.get_state_id() == newStateId
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []

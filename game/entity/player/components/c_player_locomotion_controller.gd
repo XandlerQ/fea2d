@@ -54,12 +54,17 @@ func _physics_process(_delta: float) -> void:
 	if pli.get_dash_just_pressed():
 		cel.request_state_change(StEntityLocomotionDash.STATE_ID)
 		return
+	var intensity := minf(inDir.length() / 0.9, 1.)
 	# If sprint key is held
 	if pli.get_sprint_pressed():
-		cel.request_state_change(StEntityLocomotionSprint.STATE_ID)
+		if cel.request_state_change(StEntityLocomotionSprint.STATE_ID):
+			var sprint: StEntityLocomotionSprint = cel.fsm.state as StEntityLocomotionSprint
+			sprint.intensity = intensity
 		return
 	# Walk
-	cel.request_state_change(StEntityLocomotionWalk.STATE_ID)
+	if cel.request_state_change(StEntityLocomotionWalk.STATE_ID):
+		var walk: StEntityLocomotionWalk = cel.fsm.state as StEntityLocomotionWalk
+		walk.intensity = intensity
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []
