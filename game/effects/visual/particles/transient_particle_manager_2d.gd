@@ -56,9 +56,10 @@ func spawn_particles(request: ParticleSpawnRequest2D) -> TransientParticles2D:
 
 	var particles: TransientParticles2D = particleNode as TransientParticles2D
 
+	particles.transform = global_transform.affine_inverse() * request.globalTransform
 	add_child(particles)
-	
-	particles.global_transform = request.globalTransform
+	particles.reset_physics_interpolation()
+
 	particles.apply_spawn_request(request)
 	
 	particles.start()

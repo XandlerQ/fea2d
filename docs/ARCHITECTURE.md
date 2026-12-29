@@ -437,8 +437,10 @@ configuration fields without changing the ownership flow.
 
 The level contains one `TransientParticleManager2D`. It registers itself as the
 active instance, validates each request, instantiates its scene, and retains all
-active transient effects as children. It applies the request after the effect's
-`_ready()` initialization and before starting emission.
+active transient effects as children. It converts the requested world transform
+to local coordinates before adding the effect, so `_ready()` sees the spawn pose.
+It then resets physics interpolation at that pose, applies the request, and
+starts emission.
 
 Every particle scene used by the manager must have a `TransientParticles2D`
 root with a configured one-shot `GPUParticles2D` child using a
