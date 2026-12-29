@@ -12,23 +12,38 @@ class_name CPlayerActionInput
 ## Player reference
 @export var player: Player = null
 
-## Center of the fixed mouse control circle, expressed as a ratio of the
-## viewport size.
+## Center of the control circle as a ratio of the viewport size
 @export var targetCircleCenterRatio: Vector2 = Vector2(0.5, 0.5)
-## Radius of the fixed mouse control circle, expressed as a ratio of the
-## viewport's shorter side.
+## Radius of the control circle as a ratio of the viewport's shorter side
 @export_range(0.01, 1.) var targetCircleRadiusRatio: float = 0.35
 #endregion
 
 #region State
-## Cached mouse target position within the unit control circle.
+## Cached target position within the unit control circle
 var unitTargettedPoint: Vector2 = Vector2.ZERO
+var usingControllerAim: bool = false
 #endregion
 
 #region Methods
 #region System
+func _input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
+
+	if event is InputEventMouseMotion and not event.relative.is_zero_approx():
+		usingControllerAim = false
+	elif event is InputEventJoypadMotion:
+		if event.is_action("AimLeft") or event.is_action("AimRight") \
+				or event.is_action("AimForward") or event.is_action("AimBackward"):
+			if not _get_controller_aim().is_zero_approx():
+				usingControllerAim = true
+
 func _physics_process(_delta: float) -> void:
 	if Engine.is_editor_hint():
+		return
+
+	if usingControllerAim:
+		unitTargettedPoint = _get_controller_aim()
 		return
 
 	var circleCenter: Vector2 = get_target_circle_center()
@@ -40,9 +55,11 @@ func _physics_process(_delta: float) -> void:
 
 #region Interface
 func get_attack_pressed() -> bool:
+	if usingControllerAim:
+		return not _get_controller_aim().is_zero_approx()
 	return Input.is_action_pressed("Attack")
 
-## Returns the mouse target mapped into the fixed unit control circle
+## Returns the active target within the unit control circle
 func get_unit_targetted_point() -> Vector2:
 	return unitTargettedPoint
 
@@ -55,8 +72,11 @@ func get_target_circle_radius() -> float:
 	var viewportSize: Vector2 = get_viewport().get_visible_rect().size
 	return minf(viewportSize.x, viewportSize.y) * targetCircleRadiusRatio
 
-## Returns the mouse position as a global world space target point
+## Returns the active target in world space
 func get_global_targetted_point() -> Vector2:
+	if usingControllerAim:
+		var target := get_target_circle_center() + _get_controller_aim() * get_target_circle_radius()
+		return player.get_canvas_transform().affine_inverse() * target
 	return player.get_global_mouse_position()
 
 func _get_configuration_warnings() -> PackedStringArray:
@@ -68,6 +88,7 @@ func _get_configuration_warnings() -> PackedStringArray:
 #endregion
 
 #region Private
-
+func _get_controller_aim() -> Vector2:
+	return Input.get_vector("AimLeft", "AimRight", "AimForward", "AimBackward")
 #endregion
 #endregion

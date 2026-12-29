@@ -85,7 +85,11 @@ scene's components provide the implementation.
 Player input is isolated behind two small interfaces:
 
 - `CPlayerLocomotionInput` reads WASD movement, sprint, and dash.
-- `CPlayerActionInput` reads attack input and the mouse target position.
+- `CPlayerActionInput` reads attack input and maps mouse or right-stick aim into
+  the unit control circle. Mouse movement selects the mouse. Right-stick motion
+  outside the deadzone selects the controller. Releasing the stick centers the
+  target and keeps controller aim active. Controller aim holds attack while the
+  stick is outside the deadzone. Mouse aim uses the `Attack` action.
 
 Controllers convert that raw input into generic component commands:
 
@@ -174,7 +178,7 @@ optional global look target.
 The player uses two manually driven states:
 
 - `st_rotation_target_thf` smoothly faces the last movement direction.
-- `st_rotation_lookat_thf` smoothly faces the mouse while attacking.
+- `st_rotation_lookat_thf` smoothly faces the aim target while attacking.
 
 THF means turn half-life: the configured duration is the time required to
 halve the remaining angular error. This produces frame-rate-independent
@@ -264,7 +268,7 @@ Its states are:
 
 ### Attack movement control
 
-The attack state maps mouse input into a target point inside a circle with radius
+The attack state maps the active aim input into a target point inside a circle with radius
 `targetReach`. The handle may move within `wReach`. Their maximum possible
 separation is therefore `targetReach + wReach`, which maps handle-to-target
 distance into the normalized `0..1` input used by the force curves.
