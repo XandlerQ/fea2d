@@ -1,6 +1,6 @@
 @tool
 extends Node
-## Defines projectile movement and rotaiton behavior
+## Advances shared flight state and applies it to the projectile
 class_name CProjectileMovementRotation
 
 #region Signals
@@ -8,89 +8,68 @@ class_name CProjectileMovementRotation
 #endregion
 
 #region Exports
-## Controlled projectile reference
+## Projectile whose transform follows the flight
 @export var projectile: Projectile = null
-
-## Movement finite state machine reference
-@export var fsmM: FSM
-## Rotation finite state machine reference
-@export var fsmR: FSM
+## Computes position and velocity
+@export var movement: ProjectileMovement = null
+## Computes angle and angular velocity after movement
+@export var rotation: ProjectileRotation = null
 #endregion
 
 #region State
-## Projectile position (gobal)
-var position: Vector2 = Vector2.ZERO
-## Full projectile current velocity
-var velocity: Vector2 = Vector2.ZERO
-## Launch direction (does not take inherited valocity into account,
-## only the intended launch direction)
-var launchDirection: Vector2 = Vector2.RIGHT
-## Inherited intitial velocity
-var inhInitVelocity: Vector2 = Vector2.ZERO
-
-## Projectile rotation
-var rotation: float = 0.
-## Target rotation
-var targetRotation: float = 0.
-## Angular velocity
-var angularVelocity: float = 0.
-
-## Previous position helper
-var prevPosition: Vector2 = Vector2.ZERO
-
-## Launched flag
-var launched: bool = false
 #endregion
 
 #region Methods
 #region System
-func _physics_process(delta: float) -> void:
+func _ready() -> void:
+	set_physics_process(false)
 	if Engine.is_editor_hint():
 		return
 
-	fsmR.physics_update(delta)
-	fsmM.physics_update(delta)
-	_control_object()
-#endregion
+	assert(projectile != null,
+		("CProjectileMovementRotation requires a projectile.")
+	)
+	assert(movement != null,
+		("CProjectileMovementRotation requires a movement resource.")
+	)
+	assert(rotation != null,
+		("CProjectileMovementRotation requires a rotation resource.")
+	)
 
-#region Interface
-func request_movement_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
-	if not fsmM or not fsmM.state:
-		return
-	if fsmM.state.is_interruptible() or (not fsmM.state.is_interruptible() and fsmM.state.completed):
-		fsmM.change_state(fsmM.state, newStateId, data)
+func _physics_process(delta: float) -> void:
+	projectile.state.elapsedTime += delta
 
-func request_rotation_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
-	if not fsmR or not fsmR.state:
-		return
-	if fsmR.state.is_interruptible() or (not fsmR.state.is_interruptible() and fsmR.state.completed):
-		fsmR.change_state(fsmR.state, newStateId, data)
-
-func launch(direction: Vector2, initialVelocity: Vector2 = Vector2.ZERO, initialInheritedVelocity: Vector2 = Vector2.ZERO) -> void:
-	# Save launch direction
-	launchDirection = direction.normalized()
-	# Set the initial velocity
-	velocity = initialInheritedVelocity + initialVelocity
-	# Switch the launch flag
-	launched = true
+	movement.step(projectile.state, delta)
+	rotation.step(projectile.state, delta)
+	_control_projectile()
 
 func _get_configuration_warnings() -> PackedStringArray:
+	# Missing flight assignments
 	var warnings: PackedStringArray = []
 	if not projectile:
-		warnings.append("A controlled Projectile is required.")
-	if not fsmM:
-		warnings.append("A movement state machine is required.")
-	if not fsmR:
-		warnings.append("A rotation state machine is required.")
+		warnings.append("A projectile is required.")
+	if not movement:
+		warnings.append("A movement resource is required.")
+	if not rotation:
+		warnings.append("A rotation resource is required.")
 	return warnings
+#endregion
+#region Interface
+## Applies the initial global pose while flight processing is disabled
+func initialize() -> void:
+	projectile.state.position = projectile.state.origin
+	projectile.state.angle = projectile.state.launchDirection.angle()
+
+	movement.initialize(projectile.state)
+	rotation.initialize(projectile.state)
+	_control_projectile()
 #endregion
 
 #region Private
-func _control_object() -> bool:
-	projectile.global_rotation = rotation
-	# TODO: add collision handling and tunnelling
-	prevPosition = projectile.global_position
-	projectile.global_position = position
-	return true
+func _control_projectile() -> void:
+	projectile.global_position = projectile.state.position
+	projectile.global_rotation = projectile.state.angle
+	if projectile.state.finished:
+		projectile.queue_free()
 #endregion
 #endregion

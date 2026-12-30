@@ -1,6 +1,5 @@
 extends Node2D
-## A class that is designed to contain and control all projectiles
-## in a level.
+## Groups active projectiles under one level node for caster discovery
 class_name ProjectileContainer
 
 #region Signals
@@ -17,7 +16,7 @@ class_name ProjectileContainer
 
 #region Methods
 #region System
-func _ready() -> void:
+func _enter_tree() -> void:
 	add_to_group("projectile_containers")
 #endregion
 

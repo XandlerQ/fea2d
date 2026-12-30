@@ -490,17 +490,33 @@ belongs to response components, while parameter application belongs to the
 particle effect. Additional impact responses can reuse the same request and
 manager pipeline.
 
-## Projectile scaffolding
+## Projectile casting and flight
 
-Projectile code is present but not connected to a scene or gameplay loop:
+Configure `CProjectileCaster` with an attacking entity, spawn marker and
+projectile scene. It adds each instance to its assigned `ProjectileContainer`
+or the first container in the level's `projectile_containers` group.
+`cast_projectile(direction)` derives a destination 100 world units from the
+marker. `cast_projectile_at(point)` derives a direction from the global point.
+Both capture the attacker and its locomotion velocity in a fresh `ProjectileState`.
 
-- `Projectile` owns a lifetime timer and despawns when it expires.
-- `ProjectileContainer` registers itself as a target container group.
-- `CProjectileCaster` can locate a container, but actual casting is stubbed.
-- `CProjectileMovementRotation` defines launch and state-machine data, but does
-  not yet implement collision or tunnelling handling.
+A `Projectile` root requires a `LifetimeTimer` child, an assigned `Hitbox2D`
+and a `CProjectileMovementRotation` referencing the root. It hides and disables
+hit detection on tree entry, then sets `top_level` in `_ready()`. Flight processing
+and the lifetime timer start disabled. After adding the shot to the container,
+the caster calls `initialize(state)` to initialize movement then rotation and
+apply the global pose. If the shot is still active, `launch()` resets physics
+interpolation, enables flight and hit detection, starts the timer and shows
+the projectile. Each physics tick the component
+advances elapsed time, steps movement then rotation, applies the global pose,
+and queues the projectile for deletion if the state is finished.
 
-Treat this folder as scaffolding rather than a working feature.
+Extend `ProjectileMovement` and
+`ProjectileRotation` through `initialize(state)` and `step(state, delta)`.
+Each resource writes its own position and velocity or angle and angular
+velocity. Keep shot-specific parameters in `state.movementData` and
+`state.rotationData` so resources can be shared.
+
+Scene wiring, controller integration and hit handling are pending.
 
 ## Configuration and validation
 
