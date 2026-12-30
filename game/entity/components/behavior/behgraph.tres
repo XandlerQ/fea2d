@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="BehavioralGraph" format=3 uid="uid://bj7a0no7r16h"]
+
+[ext_resource type="Script" uid="uid://cpc36fh7hiedc" path="res://game/entity/components/behavior/behavioral_graph.gd" id="1_uhfle"]
+[ext_resource type="Script" uid="uid://b8txub2w2nhse" path="res://game/entity/components/behavior/behavioral_transition.gd" id="2_3a12s"]
+[ext_resource type="Script" uid="uid://bq1iffll1i1jr" path="res://game/entity/components/behavior/conditions/bc_entity_in_sight.gd" id="3_3a12s"]
+
+[sub_resource type="Resource" id="Resource_visible"]
+script = ExtResource("3_3a12s")
+
+[sub_resource type="Resource" id="Resource_look"]
+script = ExtResource("2_3a12s")
+fromStateId = &"st_entity_behavior_wander"
+condition = SubResource("Resource_visible")
+toStateId = &"st_entity_behavior_look_at_entities"
+
+[sub_resource type="Resource" id="Resource_empty"]
+script = ExtResource("3_3a12s")
+expectedVisible = false
+
+[sub_resource type="Resource" id="Resource_wander"]
+script = ExtResource("2_3a12s")
+fromStateId = &"st_entity_behavior_look_at_entities"
+condition = SubResource("Resource_empty")
+toStateId = &"st_entity_behavior_wander"
+
+[resource]
+script = ExtResource("1_uhfle")
+initialStateId = &"st_entity_behavior_wander"
+transitions = Array[ExtResource("2_3a12s")]([SubResource("Resource_look"), SubResource("Resource_wander")])
+metadata/_custom_type_script = "uid://cpc36fh7hiedc"

@@ -15,7 +15,7 @@ class_name CWeaponMovementRotation
 @export var weapon: Weapon = null
 
 ## Scene-owned weapon movement finite state machine.
-@onready var fsmM: FSM = get_node_or_null("%MovementFSM") as FSM
+@onready var fsm: FSM = get_node_or_null("%MovementFSM") as FSM
 #endregion
 
 #region State
@@ -71,6 +71,8 @@ func _ready() -> void:
 		("Scene-owned handle of Weapon must be non null.")
 	)
 
+	fsm.manuallyDriven = true
+
 	# Align the handle orientation before computing the initial origin position.
 	rotation = weapon.hand.global_rotation - get_handle_rotation_offset()
 	weapon.global_rotation = rotation
@@ -84,7 +86,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or not initialized:
 		return
 
-	fsmM.physics_update(delta)
+	fsm.physics_update(delta)
 	_control_object()
 #endregion
 
@@ -114,13 +116,13 @@ func target_unit_position(pUnitTarget: Vector2) -> void:
 ## current movement state into account
 func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCollisionInfo2D.Side = PhysicsCollisionInfo2D.Side.SOURCE) -> void:
 	# If the collision is not resolved or the result is invalid
-	if not result or not result.resolved or not fsmM:
+	if not result or not result.resolved or not fsm:
 		return
 	# Make sure that we are in the state that can be affected by a collision
-	if fsmM.get_state_id() != StWeaponMovementAttack.STATE_ID:
+	if fsm.get_state_id() != StWeaponMovementAttack.STATE_ID:
 		return
 
-	var attackState: StWeaponMovementAttack = fsmM.state as StWeaponMovementAttack
+	var attackState: StWeaponMovementAttack = fsm.state as StWeaponMovementAttack
 	if not attackState:
 		return
 
@@ -147,10 +149,10 @@ func apply_collision_response(result: PhysicsCollisionResult2D, side: PhysicsCol
 	_control_object()
 
 func request_movement_state_change(newStateId: StringName, data: Dictionary = {}) -> void:
-	if not fsmM or not fsmM.state:
+	if not fsm or not fsm.state:
 		return
-	if fsmM.state.is_interruptible() or (not fsmM.state.is_interruptible() and fsmM.state.completed):
-		fsmM.change_state(fsmM.state, newStateId, data)
+	if fsm.state.is_interruptible() or (not fsm.state.is_interruptible() and fsm.state.completed):
+		fsm.change_state(fsm.state, newStateId, data)
 
 func _get_configuration_warnings() -> PackedStringArray:
 	var warnings: PackedStringArray = []

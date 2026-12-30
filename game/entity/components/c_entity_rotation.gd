@@ -48,6 +48,8 @@ func _ready() -> void:
 		("Finite State Machine of CEntityRotation must be non null.")
 	)
 
+	fsm.manuallyDriven = true
+
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return

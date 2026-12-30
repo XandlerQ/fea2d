@@ -73,9 +73,9 @@ func _ready() -> void:
 	)
 	if not hitbox.hurtbox_collision_detected.is_connected(_on_hitbox_hurtbox_collision_detected):
 		hitbox.hurtbox_collision_detected.connect(_on_hitbox_hurtbox_collision_detected)
-	if not wmrc.fsmM.state_changed.is_connected(_on_movement_state_changed):
-		wmrc.fsmM.state_changed.connect(_on_movement_state_changed)
-	_on_movement_state_changed(wmrc.fsmM.get_state_id())
+	if not wmrc.fsm.state_changed.is_connected(_on_movement_state_changed):
+		wmrc.fsm.state_changed.connect(_on_movement_state_changed)
+	_on_movement_state_changed(wmrc.fsm.get_state_id())
 
 
 # func _physics_process(delta: float) -> void:

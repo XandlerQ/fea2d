@@ -89,6 +89,8 @@ func _ready() -> void:
 		("Rotation component reference of CEntityLocomotion must be non null.")
 	)
 
+	fsm.manuallyDriven = true
+
 	# Register existing component wiring without requiring scene-file changes.
 	entity.lcRef = self
 	entity.rcRef = rcRef

@@ -376,7 +376,7 @@ func get_target_reach() -> float:
 
 ## Returns whether this is the weapon's currently active movement state.
 func is_active_state() -> bool:
-	return object != null and object.fsmM != null and object.fsmM.state == self
+	return object != null and object.fsm != null and object.fsm.state == self
 
 #endregion
 

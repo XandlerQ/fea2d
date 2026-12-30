@@ -4,20 +4,26 @@
 [ext_resource type="Texture2D" uid="uid://1vq7fngfpjct" path="res://ext/sprites/entities/bug.png" id="1_u5klk"]
 [ext_resource type="Script" uid="uid://coyxdmkgbubkv" path="res://game/entity/components/c_entity_behavior.gd" id="3_0tye0"]
 [ext_resource type="Script" uid="uid://bi6gl7xwno8r1" path="res://game/entity/components/c_entity_locomotion.gd" id="3_i1xhm"]
+[ext_resource type="Resource" uid="uid://bj7a0no7r16h" path="res://game/entity/components/behavior/behgraph.tres" id="3_iyv3y"]
 [ext_resource type="Script" uid="uid://dwy5rbfbodmmk" path="res://game/entity/components/c_entity_rotation.gd" id="4_avklf"]
 [ext_resource type="Script" uid="uid://cv3heybity6mq" path="res://core/state_machine/fsm.gd" id="4_i1xhm"]
 [ext_resource type="Script" uid="uid://c8ih3gf8e58cl" path="res://game/entity/states/behavior/st_entity_behavior_idle.gd" id="4_t63g6"]
 [ext_resource type="Script" uid="uid://fg1h0i4i0fbi" path="res://game/entity/states/locomotion/st_entity_locomotion_idle.gd" id="5_kwm1x"]
 [ext_resource type="Script" uid="uid://cj5wd74ungyu6" path="res://game/entity/states/behavior/st_entity_behavior_wander.gd" id="5_t63g6"]
 [ext_resource type="Script" uid="uid://ycnwt40iqv50" path="res://game/entity/states/locomotion/st_entity_locomotion_walk.gd" id="6_jwkh3"]
+[ext_resource type="Script" uid="uid://q3cv51rcr87p" path="res://game/entity/states/behavior/st_entity_behavior_look_at_entities.gd" id="7_h6d7g"]
 [ext_resource type="Script" uid="uid://pnbiunwg4ym1" path="res://core/motion/states/rotation/st_rotation_target_thf.gd" id="8_jwkh3"]
 [ext_resource type="Script" uid="uid://chqk3txiu5ojg" path="res://game/combat/components/hurtbox_2d.gd" id="11_fnshg"]
 [ext_resource type="Script" uid="uid://c7uj124jikfsg" path="res://game/effects/visual/particles/impact_particle_component_2d.gd" id="12_d7vu8"]
 [ext_resource type="PackedScene" uid="uid://c6tsb83bttl7e" path="res://game/effects/visual/particles/test_particles.tscn" id="13_dvrw5"]
+[ext_resource type="Script" uid="uid://bqx7rta3sylva" path="res://game/entity/components/c_entity_perception.gd" id="15_dvrw5"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ni3in"]
 radius = 6.0
 height = 18.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_iyv3y"]
+radius = 64.0
 
 [node name="TestEntity" type="CharacterBody2D" unique_id=1589552509]
 script = ExtResource("1_h77g4")
@@ -26,16 +32,19 @@ script = ExtResource("1_h77g4")
 rotation = 1.5707964
 shape = SubResource("CapsuleShape2D_ni3in")
 
-[node name="CEntityBehavior" type="Node" parent="." unique_id=1369066948 node_paths=PackedStringArray("lcRef", "rcRef")]
+[node name="CEntityBehavior" type="Node" parent="." unique_id=1369066948 node_paths=PackedStringArray("lcRef", "rcRef", "perceptionRef")]
 script = ExtResource("3_0tye0")
 lcRef = NodePath("../CEntityLocomotion")
 rcRef = NodePath("../CEntityRotation")
+perceptionRef = NodePath("../CEntityPerception")
+behavioralGraph = ExtResource("3_iyv3y")
 metadata/_custom_type_script = "uid://coyxdmkgbubkv"
 
 [node name="BehaviorFSM" type="Node" parent="CEntityBehavior" unique_id=1327626103 node_paths=PackedStringArray("initialState")]
 unique_name_in_owner = true
 script = ExtResource("4_i1xhm")
 initialState = NodePath("StEntityBehaviorWander")
+manuallyDriven = true
 metadata/_custom_type_script = "uid://cv3heybity6mq"
 
 [node name="StEntityBehaviorIdle" type="Node" parent="CEntityBehavior/BehaviorFSM" unique_id=1710145516 node_paths=PackedStringArray("object")]
@@ -46,6 +55,11 @@ metadata/_custom_type_script = "uid://c8ih3gf8e58cl"
 [node name="StEntityBehaviorWander" type="Node" parent="CEntityBehavior/BehaviorFSM" unique_id=549833323 node_paths=PackedStringArray("object")]
 script = ExtResource("5_t63g6")
 object = NodePath("../..")
+
+[node name="StEntityBehaviorLookAtEntities" type="Node" parent="CEntityBehavior/BehaviorFSM" unique_id=1954662162 node_paths=PackedStringArray("object")]
+script = ExtResource("7_h6d7g")
+object = NodePath("../..")
+metadata/_custom_type_script = "uid://q3cv51rcr87p"
 
 [node name="CEntityLocomotion" type="Node" parent="." unique_id=1155529419 node_paths=PackedStringArray("entity", "rcRef")]
 script = ExtResource("3_i1xhm")
@@ -104,3 +118,14 @@ metadata/_custom_type_script = "uid://c7uj124jikfsg"
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1354836596]
 texture = ExtResource("1_u5klk")
+
+[node name="CEntityPerception" type="Node" parent="." unique_id=1876436248 node_paths=PackedStringArray("entity", "sightArea")]
+script = ExtResource("15_dvrw5")
+entity = NodePath("..")
+sightArea = NodePath("../VisualRange")
+metadata/_custom_type_script = "uid://bqx7rta3sylva"
+
+[node name="VisualRange" type="Area2D" parent="." unique_id=1680249967]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="VisualRange" unique_id=962594818]
+shape = SubResource("CircleShape2D_iyv3y")

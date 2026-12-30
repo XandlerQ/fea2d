@@ -1,10 +1,6 @@
 @tool
 extends Node
-## Entity behavior component.
-## Defines entity behavior state.
-## Changes the entity locomotion and rotation
-## states, as well as target desired 
-## movement direction and rotation angle.
+## Runs behavior rules and forwards movement and facing intent to the entity
 class_name CEntityBehavior
 
 #region Signals
@@ -16,6 +12,12 @@ class_name CEntityBehavior
 @export var lcRef: CEntityLocomotion = null
 ## Rotation component reference
 @export var rcRef: CEntityRotation = null
+
+## Perception available to conditions that need sensory information
+@export var perceptionRef: CEntityPerception = null
+
+## Optional graph overriding the FSM's initial state and defining transition priority
+@export var behavioralGraph: BehavioralGraph = null
 
 ## Behavior state machine
 @onready var fsm: FSM = get_node_or_null("%BehaviorFSM") as FSM
@@ -51,12 +53,25 @@ func _ready() -> void:
 		("Finite State Machine of CEntityBehavior must be non null.")
 	)
 
+	# The child FSM has registered its states and waits for the scene owner to be ready
+	fsm.manuallyDriven = true
+
+	if behavioralGraph:
+		if not fsm.has_state(behavioralGraph.initialStateId):
+			push_error("CEntityBehavior requires a registered graph initial state: %s" % behavioralGraph.initialStateId)
+			set_physics_process(false)
+			return
+		fsm.initialState = fsm.states[behavioralGraph.initialStateId]
+
 
 func _physics_process(delta: float) -> void:
 	if Engine.is_editor_hint() or not fsm or not fsm.state:
 		return
 
-	## Run physics update for the behavioral state
+	if behavioralGraph and (fsm.state.is_interruptible() or fsm.state.completed):
+		_evaluate_transitions()
+
+	# Run physics update for the behavioral state
 	fsm.physics_update(delta)
 	
 	## Pass the intent to the locomotion component
@@ -73,6 +88,7 @@ func _physics_process(delta: float) -> void:
 #endregion
 
 #region Interface
+## Requests a behavior change when the current state permits it
 func request_state_change(newStateId: StringName, data: Dictionary = {}) -> bool:
 	if not fsm or not fsm.state:
 		return false
@@ -83,18 +99,34 @@ func request_state_change(newStateId: StringName, data: Dictionary = {}) -> bool
 	return fsm.get_state_id() == newStateId
 
 
+## Reports missing component dependencies in the editor
 func _get_configuration_warnings() -> PackedStringArray:
+	# Configuration issues for this observer
 	var warnings: PackedStringArray = []
+
 	if not lcRef:
 		warnings.append("A locomotion component is required.")
 	if not rcRef:
 		warnings.append("A rotation component is required.")
 	if not (get_node_or_null("%BehaviorFSM") is FSM):
 		warnings.append("A unique BehaviorFSM child is required.")
+
 	return warnings
 #endregion
 
 #region Private
+func _evaluate_transitions() -> void:
+	# Only rules leaving the current state compete for priority
+	var currentStateId: StringName = fsm.get_state_id()
 
+	for transition: BehavioralTransition in behavioralGraph.transitions:
+		if not transition or transition.fromStateId != currentStateId:
+			continue
+		if not transition.condition or not fsm.has_state(transition.toStateId):
+			continue
+
+		if transition.condition.evaluate(self):
+			request_state_change(transition.toStateId)
+			return
 #endregion
 #endregion

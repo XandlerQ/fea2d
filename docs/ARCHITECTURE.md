@@ -105,6 +105,15 @@ Input
 This separation allows future AI controllers to drive the same locomotion,
 rotation, and weapon components without emulating player input.
 
+## Entity perception
+
+The optional `CEntityPerception` component takes an observing `entity` and a
+monitoring `sightArea` (`Area2D`). Its `entitiesInSight` array tracks other
+`Entity` bodies overlapping the area, including players. The area's shape and
+collision mask determine which bodies it detects. Walls do not block sight yet.
+The `entities_in_sight()` method returns a snapshot of all valid visible entities
+in arrival order, or an empty array when none are visible.
+
 ## Entity forces and impulses
 
 `Entity` exposes the physical properties and fills collision data through
@@ -190,10 +199,30 @@ spring, and velocity-aligned rotation, but are not used by the current player.
 
 ## Entity behavior
 
-`CEntityBehavior` is available for scene composition and is not yet wired into
-a scene. It ticks a scene-owned, manually driven `BehaviorFSM` and forwards the
+`CEntityBehavior` in `game/entity/test_entity.tscn` sets its scene-owned
+`BehaviorFSM` to manual mode and ticks it once per physics step. It forwards the
 active behavior's movement direction, facing targets, and optional state
 requests to `CEntityLocomotion` and `CEntityRotation`.
+
+`BehavioralCondition` is an abstract Resource for read-only behavior tests.
+Subclasses implement `evaluate(behavior: CEntityBehavior) -> bool` and can
+use the optional `perceptionRef` for sensory information.
+
+When assigned, `behavioralGraph.initialStateId` overrides the FSM's scene
+selection before the first state enters. Without a graph the FSM uses its own
+initial state. The sample `game/entity/components/behavior/behgraph.tres`
+starts in Wander. Its two `BCEntityInSight` conditions switch to Look At Entities when
+another entity is visible and back to Wander when sight is empty. Both rules
+require `perceptionRef`. Register `StEntityBehaviorLookAtEntities` under `BehaviorFSM`
+and assign its `object` to the behavior component to enable these transitions.
+
+`StEntityBehaviorLookAtEntities` requests locomotion idle and faces the nearest visible
+entity each physics tick. Equal distances favor the first entity in sight order.
+
+Before ticking an interruptible or completed state, the component checks
+`BehavioralTransition` entries in array order. It skips incomplete rules,
+unregistered destinations and rules whose `fromStateId` differs from the active
+state. The first passing condition requests its `toStateId` and ends the scan.
 
 `StEntityBehaviorBase` validates its exported `object` reference and the five
 locomotion and rotation intent fields at startup. `StEntityBehaviorIdle` sets

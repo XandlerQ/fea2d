@@ -40,3 +40,29 @@
 ## Formatting
 - For floating-point literals with no non-zero fractional digits, omit the trailing zero but preserve the decimal point (e.g., 3.0 → 3.).
 - Do not end comments describing functions or variables with a period
+- Use the full type-style initialization for variables, i.e. `var myVar: float = 0.`
+- In general, use `camelCase` for variables and `snake_case` for functions
+
+## Script Structure
+- Follow the applicable project template and preserve every region in its original order, including empty regions
+- For Node scripts, follow `util/script_templates/Node/template_node_defined_regions.gd`. Keep `Signals`, `Exports`, `State`, and `Methods`, with `System`, `Interface`, and `Private` nested under `Methods`
+- For Resource field initializers, follow `util/script_templates/Node/template_resource_field_initializer.gd`. Preserve the lowercase `fields` region
+- Use one blank line between functions, between unrelated groups of declarations, and between distinct steps within a function
+
+## Comments and Naming
+- Place a short `##` class description between `extends` and `class_name`. Explain the class's responsibility and any important effects it has on other objects
+- By default, explain every variable with a short comment immediately above its declaration. Use `##` for member variables, including private state, exports, and `@onready` references. Use `#` for local variables
+- Document signals, enums, enum values, and public methods with `##`. Explain private helpers and engine callbacks when their purpose or timing needs clarification
+- Prefix variables intended solely for internal use with `_`, as in `_pendingForce`. When intended access is unclear, keeping the variable public is fine
+
+## Assertions and Editor Validation
+- Give every assertion a descriptive failure message identifying the owning class and the requirement that failed. Use the exact three-line layout below, including parentheses around the message and a closing parenthesis on its own line
+
+  ```gdscript
+  assert(sightArea != null,
+  	("Sight area of CEntityPerception must be non null.")
+  )
+  ```
+
+- In `_ready()`, group required-reference assertions after any editor guard and before runtime setup. Separate validation, signal connections, and initial state setup with blank lines
+- When a script clearly depends on Inspector assignments and missing assignments could cause incorrect behavior, use `@tool` and implement `_get_configuration_warnings()` to identify missing assignments. Guard runtime-only callbacks with `Engine.is_editor_hint()` so they return early in the editor
